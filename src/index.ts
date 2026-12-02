@@ -47,3 +47,5 @@ export { mutationCatalog } from "./mutations/catalog.gen.js";
 export type { Evidence, MutationArgs, MutationInfo, MutationName } from "./mutations/types.js";
 export { eventTypes, isKnownEvent } from "./events/typed.js";
 export type { EventPayloads, KnownEventType, TypedEvent } from "./events/typed.js";
+export { CursorRepeatedError, paginate } from "./paginate.js";
+export type { Page } from "./paginate.js";

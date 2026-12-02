@@ -35,7 +35,7 @@ try {
 }
 ```
 
-Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
+Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `paginate` iterates over every item of a paginated list, following `next_cursor`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
 
 ### Events
 
