@@ -29,3 +29,15 @@ export type {
 export { submitMutation } from "./mutations/submit.js";
 export type { MutationRequest, MutationResult, SubmitOptions } from "./mutations/submit.js";
 export { uuidv7 } from "./mutations/uuidv7.js";
+export {
+  createWebhookVerifier,
+  DEFAULT_TOLERANCE_SECONDS,
+  SECRET_PREFIX,
+  WebhookVerificationError,
+} from "./webhooks/index.js";
+export type {
+  WebhookErrorCode,
+  WebhookHeaders,
+  WebhookVerifier,
+  WebhookVerifierOptions,
+} from "./webhooks/index.js";

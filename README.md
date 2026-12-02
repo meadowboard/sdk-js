@@ -37,6 +37,31 @@ try {
 
 Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
 
+### Webhooks
+
+Verify each delivery against the raw request body before parsing it:
+
+```ts
+import { createWebhookVerifier, WebhookVerificationError } from "@meadowboard/sdk";
+
+const verifier = createWebhookVerifier(process.env.MEADOWBOARD_WEBHOOK_SECRET!); // "whsec_..."
+
+export async function handle(req: Request): Promise<Response> {
+  const body = await req.text();
+  try {
+    const id = await verifier.verify(req.headers, body); // deduplicate by id
+    const event = JSON.parse(body);
+    // ...
+    return new Response(null, { status: 204 });
+  } catch (e) {
+    if (e instanceof WebhookVerificationError) return new Response(null, { status: 401 });
+    throw e;
+  }
+}
+```
+
+During a secret rotation, pass both secrets: `createWebhookVerifier([current, previous])`.
+
 ## How the client is generated
 
 The API contract lives in [`specs/`](https://github.com/meadowboard/server/tree/main/specs) in `meadowboard/server` and is released on `specs-vX.Y.Z` tags. `SPECS_VERSION` pins the specs release (or commit) this SDK is built from.

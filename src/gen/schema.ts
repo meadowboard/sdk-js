@@ -212,6 +212,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/apps/{appId}/webhook/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate the app's webhook signing secret
+         * @description Creates a new signing secret and returns it once. The previous secret
+         *     stays valid for the grace period, during which deliveries carry both
+         *     signatures. See specs/webhooks.md. Allowed for workspace admins and for
+         *     the app itself.
+         */
+        post: operations["rotateWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apps/{appId}/webhook/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-enable a disabled webhook subscription
+         * @description Events that occurred while the subscription was disabled are not delivered; read them from the pull feed. See specs/webhooks.md.
+         */
+        post: operations["enableWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -230,7 +273,30 @@ export interface paths {
         trace?: never;
     };
 }
-export type webhooks = Record<string, never>;
+export interface webhooks {
+    event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * An event delivered to an app's webhook URL
+         * @description One event per request, signed with HMAC-SHA256. Verify the signature
+         *     over the raw body before parsing it. See specs/webhooks.md for the
+         *     signing scheme, replay window, retries and key rotation.
+         */
+        post: operations["receiveEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export interface components {
     schemas: {
         Actor: {
@@ -250,7 +316,11 @@ export interface components {
             body_md?: string;
             /** Format: uuid */
             status_id: string;
-            priority?: number;
+            /**
+             * @description 0 none, 1 urgent, 2 high, 3 medium, 4 low. Fixed scale; see specs/data-model.md.
+             * @default 0
+             */
+            priority: number;
             assignee?: components["schemas"]["Actor"];
             labels?: string[];
             confidential?: boolean;
@@ -303,6 +373,20 @@ export interface components {
             subject: Record<string, never>;
             mutation?: Record<string, never>;
             payload: Record<string, never>;
+        };
+        WebhookSecret: {
+            /** @description whsec_ followed by 32 random bytes in standard base64. Shown once. */
+            secret: string;
+            /**
+             * Format: date-time
+             * @description When the previous secret stops being valid; null if there was none
+             */
+            previous_secret_expires_at?: string | null;
+        };
+        AppInstallation: {
+            app_id: string;
+            /** @description Present when the manifest declares a webhook */
+            webhook_secret?: components["schemas"]["WebhookSecret"];
         };
         /** @description RFC 9457 problem details, with a localisable key */
         Problem: {
@@ -382,6 +466,7 @@ export interface components {
     parameters: {
         projectId: string;
         itemId: string;
+        appId: string;
     };
     requestBodies: never;
     headers: never;
@@ -599,12 +684,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Installed */
+            /** @description Installed. The webhook secret is returned only here and on rotation. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AppInstallation"];
+                };
             };
         };
     };
@@ -628,6 +715,62 @@ export interface operations {
             };
         };
     };
+    rotateWebhookSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: components["parameters"]["appId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description How long the previous secret stays valid. 0 revokes it at once.
+                     * @default 86400
+                     */
+                    previous_secret_ttl_seconds?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description New secret */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSecret"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    enableWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appId: components["parameters"]["appId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Enabled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -639,6 +782,46 @@ export interface operations {
         responses: {
             /** @description Current actor, locale and time zone */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receiveEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The event id; the same on every attempt */
+                "webhook-id": string;
+                /** @description Unix seconds when this attempt was signed */
+                "webhook-timestamp": string;
+                /** @description Space-separated v1,<base64> signatures */
+                "webhook-signature": string;
+                "meadowboard-event-type": string;
+                "meadowboard-event-seq": string;
+                "meadowboard-workspace-id": string;
+                "meadowboard-delivery-attempt": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Event"];
+            };
+        };
+        responses: {
+            /** @description Disables the subscription */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Delivered */
+            "2XX": {
                 headers: {
                     [name: string]: unknown;
                 };
