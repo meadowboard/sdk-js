@@ -55,16 +55,18 @@ describe("examples", () => {
     const cursorFile = join(dir, "cursor");
     await writeFile(cursorFile, "4\n");
     const afters: string[] = [];
+    const controller = new AbortController();
     const mb = createClient({
       baseUrl: BASE,
       fetch: async (req) => {
         const after = new URL(req.url).searchParams.get("after")!;
         afters.push(after);
+        if (afters.length === 2) controller.abort(); // stop once the feed polls again
         return json({ events: after === "4" ? [event(5, "item.created", "agent"), event(6, "item.updated", "human")] : [] });
       },
     });
     const lines: string[] = [];
-    const signal = AbortSignal.timeout(100);
+    const { signal } = controller;
     await expect(followEvents(mb, cursorFile, (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
 
     expect(lines).toEqual(["5\titem.created\tagent", "6\titem.updated\thuman"]);
@@ -99,6 +101,7 @@ describe("examples", () => {
       payload: { item: item(number, title) },
     });
     const mutations: Record<string, unknown>[] = [];
+    const controller = new AbortController();
     const mb = createClient({
       baseUrl: BASE,
       fetch: async (req) => {
@@ -116,11 +119,11 @@ describe("examples", () => {
                 { ...event(3, "item.teleported", "human"), payload: {} },
               ],
             })
-          : json({ next_after: 3, events: [] });
+          : (controller.abort(), json({ next_after: 3, events: [] })); // caught up: stop
       },
     });
     const lines: string[] = [];
-    const signal = AbortSignal.timeout(100);
+    const { signal } = controller;
     await expect(autoLabel(mb, labelId, "CRASH", (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
 
     expect(lines).toEqual(["#7 App crashes on login: proposed"]);
@@ -136,6 +139,7 @@ describe("examples", () => {
     const old = item(1, "Safari login crash");
     const searches: Record<string, unknown>[] = [];
     const mutations: Record<string, unknown>[] = [];
+    const controller = new AbortController();
     const mb = createClient({
       baseUrl: BASE,
       fetch: async (req) => {
@@ -159,11 +163,11 @@ describe("examples", () => {
               next_after: 3,
               events: [created(1, 7, "Login crashes on Safari"), created(2, 8, "Update the docs"), created(3, 9, "Export to CSV")],
             })
-          : json({ next_after: 3, events: [] });
+          : (controller.abort(), json({ next_after: 3, events: [] })); // caught up: stop
       },
     });
     const lines: string[] = [];
-    const signal = AbortSignal.timeout(100);
+    const { signal } = controller;
     await expect(findDuplicates(mb, 0.9, (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
 
     expect(lines).toEqual(["#7: proposed as a duplicate of #1 (0.95)", "#9: similarity search unavailable, skipped"]);
