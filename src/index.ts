@@ -43,6 +43,8 @@ export type {
 } from "./webhooks/index.js";
 export { mutate } from "./mutations/mutate.js";
 export type { MutateOptions } from "./mutations/mutate.js";
+export { propose } from "./mutations/propose.js";
+export type { ProposableMutationName, ProposeOptions } from "./mutations/propose.js";
 export { mutationCatalog } from "./mutations/catalog.gen.js";
 export type { Evidence, MutationArgs, MutationInfo, MutationName } from "./mutations/types.js";
 export { eventTypes, isKnownEvent } from "./events/typed.js";
