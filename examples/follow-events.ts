@@ -14,7 +14,7 @@ export async function run(
 ): Promise<void> {
   const feed = new EventFeed(mb, { after: await loadCursor(cursorFile), ...options });
   for await (const ev of feed) {
-    write(`${ev.seq}\t${ev.type}\t${ev.actor.display_name}`);
+    write(`${ev.seq}\t${ev.type}\t${ev.actor.kind}`);
     await saveCursor(cursorFile, feed.cursor);
   }
 }

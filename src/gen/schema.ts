@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List projects */
+        /** List the projects the caller can see */
         get: operations["listProjects"];
         put?: never;
         post?: never;
@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a project */
+        /** Get a project with its statuses, labels and cycles */
         get: operations["getProject"];
         put?: never;
         post?: never;
@@ -62,8 +62,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get an item */
+        /** Get an item with its links and attachments */
         get: operations["getItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{itemId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the comments of an item, oldest first */
+        get: operations["listComments"];
         put?: never;
         post?: never;
         delete?: never;
@@ -96,7 +113,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List proposals awaiting supervision */
+        /** List proposals, newest first */
         get: operations["listProposals"];
         put?: never;
         post?: never;
@@ -320,9 +337,10 @@ export interface components {
             id: string;
             /** Format: uuid */
             project_id: string;
+            /** @description Per-project sequence; the item reference is <project key>-<number> */
             number: number;
             title: string;
-            body_md?: string;
+            body_md: string;
             /** Format: uuid */
             status_id: string;
             /**
@@ -330,19 +348,25 @@ export interface components {
              * @default 0
              */
             priority: number;
-            assignee?: components["schemas"]["Actor"];
-            labels?: string[];
-            confidential?: boolean;
-            /** Format: date-time */
-            embargo_until?: string | null;
+            /** Format: uuid */
+            assignee_actor_id: string | null;
+            /** Format: uuid */
+            cycle_id: string | null;
+            /** Format: uuid */
+            parent_item_id: string | null;
+            label_ids: string[];
             /** @description Position within the project, compared as a byte string. Computed by the server; see moveItem. */
-            rank?: string;
+            rank: string;
+            confidential: boolean;
+            /** Format: date-time */
+            embargo_until: string | null;
             version: number;
-            created_by?: components["schemas"]["Actor"];
+            /** Format: uuid */
+            created_by_actor_id: string;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         /**
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
@@ -1328,21 +1352,558 @@ export interface components {
             /** @description Current field values on conflict */
             current?: Record<string, never>;
         };
-        /** @description Envelope defined in specs/events.md */
+        Project: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+            /** @enum {string} */
+            visibility: "workspace" | "private" | "public";
+            /** Format: date-time */
+            archived_at: string | null;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Status: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** @description Message key of a default status; null when the status has a custom name. */
+            name_key: string | null;
+            /** @description Custom name; null for a default status shown through name_key. */
+            name: string | null;
+            /** @enum {string} */
+            category: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+            position: number;
+            version: number;
+        };
+        Label: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            /** @enum {string} */
+            color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            version: number;
+        };
+        Cycle: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            version: number;
+        };
+        ItemLink: {
+            /** Format: uuid */
+            from_item_id: string;
+            /** Format: uuid */
+            to_item_id: string;
+            /** @enum {string} */
+            kind: "blocks" | "relates" | "duplicates";
+        };
+        Comment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            item_id: string;
+            /** Format: uuid */
+            author_actor_id: string;
+            /** Format: uuid */
+            on_behalf_of_actor_id?: string | null;
+            body_md: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            edited_at?: string | null;
+        };
+        Attachment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            item_id: string;
+            /** Format: uri */
+            url: string;
+            name: string;
+            mime_type?: string | null;
+            /** Format: uri */
+            preview_url?: string | null;
+            /** Format: uuid */
+            source_app_actor_id?: string | null;
+            /** Format: uuid */
+            created_by_actor_id: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Proposal: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Target item; null for a proposed createItem.
+             */
+            item_id?: string | null;
+            /** Format: uuid */
+            proposer_actor_id: string;
+            /** Format: uuid */
+            on_behalf_of_actor_id?: string | null;
+            mutation: components["schemas"]["ProposedMutation"];
+            rationale_md?: string | null;
+            evidence?: components["schemas"]["Evidence"];
+            /** @enum {string} */
+            status: "open" | "approved" | "rejected" | "superseded" | "conflict";
+            /** Format: uuid */
+            reviewed_by_actor_id?: string | null;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description Every stored event type. Consumers ignore types they do not know.
+         * @enum {string}
+         */
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "member.added" | "member.role_changed" | "member.removed" | "token.issued" | "token.revoked" | "app.installed" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "access.revoked";
+        /** @description Payload of `project.created`. The project with its default statuses. */
+        ProjectCreatedPayload: {
+            project: components["schemas"]["Project"];
+            statuses: components["schemas"]["Status"][];
+        };
+        /** @description Payload of `project.updated`. */
+        ProjectUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                name?: {
+                    from: string;
+                    to: string;
+                };
+                visibility?: {
+                    /** @enum {string} */
+                    from: "workspace" | "private" | "public";
+                    /** @enum {string} */
+                    to: "workspace" | "private" | "public";
+                };
+            };
+        };
+        /** @description Payload of `project.archived`. */
+        ProjectArchivedPayload: {
+            /** Format: date-time */
+            archived_at: string;
+        };
+        /** @description Payload of `project.unarchived`. */
+        ProjectUnarchivedPayload: Record<string, never>;
+        /** @description Payload of `status.created`. */
+        StatusCreatedPayload: {
+            status: components["schemas"]["Status"];
+        };
+        /** @description Payload of `status.updated`. */
+        StatusUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                name_key?: {
+                    from: string | null;
+                    to: string | null;
+                };
+                name?: {
+                    from: string | null;
+                    to: string | null;
+                };
+                category?: {
+                    /** @enum {string} */
+                    from: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                    /** @enum {string} */
+                    to: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                };
+                position?: {
+                    from: number;
+                    to: number;
+                };
+            };
+        };
+        /** @description Payload of `status.deleted`. Items were moved to the replacement by earlier item.updated events. */
+        StatusDeletedPayload: {
+            /** Format: uuid */
+            replacement_status_id: string;
+        };
+        /** @description Payload of `label.created`. */
+        LabelCreatedPayload: {
+            label: components["schemas"]["Label"];
+        };
+        /** @description Payload of `label.updated`. */
+        LabelUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                name?: {
+                    from: string;
+                    to: string;
+                };
+                color?: {
+                    /** @enum {string} */
+                    from: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+                    /** @enum {string} */
+                    to: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+                };
+            };
+        };
+        /** @description Payload of `label.deleted`. Implies removal from every item. */
+        LabelDeletedPayload: Record<string, never>;
+        /** @description Payload of `cycle.created`. */
+        CycleCreatedPayload: {
+            cycle: components["schemas"]["Cycle"];
+        };
+        /** @description Payload of `cycle.updated`. */
+        CycleUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                name?: {
+                    from: string;
+                    to: string;
+                };
+                starts_on?: {
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                };
+                ends_on?: {
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                };
+            };
+        };
+        /** @description Payload of `cycle.deleted`. Implies clearing the cycle on every item. */
+        CycleDeletedPayload: Record<string, never>;
+        /** @description Payload of `item.created`. Full snapshot. */
+        ItemCreatedPayload: {
+            item: components["schemas"]["Item"];
+        };
+        /** @description Payload of `item.updated`. */
+        ItemUpdatedPayload: {
+            /** @description Only the fields that changed. label_ids records the set change instead of before and after. */
+            changes: {
+                title?: {
+                    from: string;
+                    to: string;
+                };
+                body_md?: {
+                    from: string;
+                    to: string;
+                };
+                priority?: {
+                    from: number;
+                    to: number;
+                };
+                status_id?: {
+                    /** Format: uuid */
+                    from: string;
+                    /** Format: uuid */
+                    to: string;
+                };
+                assignee_actor_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                cycle_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                parent_item_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                project_id?: {
+                    /** Format: uuid */
+                    from: string;
+                    /** Format: uuid */
+                    to: string;
+                };
+                number?: {
+                    from: number;
+                    to: number;
+                };
+                rank?: {
+                    from: string;
+                    to: string;
+                };
+                label_ids?: {
+                    added?: string[];
+                    removed?: string[];
+                };
+            };
+            /** @description The item version after this change. */
+            version: number;
+        };
+        /** @description Payload of `item.deleted`. Tombstone. Carries no content. */
+        ItemDeletedPayload: Record<string, never>;
+        /** @description Payload of `item.confidentiality_changed`. */
+        ItemConfidentialityChangedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                confidential?: {
+                    from: boolean;
+                    to: boolean;
+                };
+                embargo_until?: {
+                    /** Format: date-time */
+                    from: string | null;
+                    /** Format: date-time */
+                    to: string | null;
+                };
+            };
+            /** @description The item version after this change. */
+            version: number;
+        };
+        /** @description Payload of `item.link_added`. The subject is the from item. */
+        ItemLinkAddedPayload: {
+            /** Format: uuid */
+            to_item_id: string;
+            /** @enum {string} */
+            kind: "blocks" | "relates" | "duplicates";
+            /** @description The from item's version after this change. */
+            version: number;
+        };
+        /** @description Payload of `item.link_removed`. The subject is the from item. */
+        ItemLinkRemovedPayload: {
+            /** Format: uuid */
+            to_item_id: string;
+            /** @enum {string} */
+            kind: "blocks" | "relates" | "duplicates";
+            /** @description The from item's version after this change. */
+            version: number;
+        };
+        /** @description Payload of `comment.created`. */
+        CommentCreatedPayload: {
+            comment: components["schemas"]["Comment"];
+        };
+        /** @description Payload of `comment.edited`. */
+        CommentEditedPayload: {
+            changes: {
+                body_md: {
+                    from: string;
+                    to: string;
+                };
+            };
+            /** Format: date-time */
+            edited_at: string;
+        };
+        /** @description Payload of `comment.deleted`. */
+        CommentDeletedPayload: {
+            /** Format: uuid */
+            item_id: string;
+        };
+        /** @description Payload of `attachment.added`. */
+        AttachmentAddedPayload: {
+            attachment: components["schemas"]["Attachment"];
+        };
+        /** @description Payload of `attachment.removed`. */
+        AttachmentRemovedPayload: {
+            /** Format: uuid */
+            item_id: string;
+        };
+        /** @description Payload of `proposal.created`. */
+        ProposalCreatedPayload: {
+            proposal: components["schemas"]["Proposal"];
+        };
+        /** @description Payload of `proposal.approved`. Followed by the events of the applied mutation. */
+        ProposalApprovedPayload: {
+            /** Format: uuid */
+            reviewed_by_actor_id: string;
+            note_md?: string | null;
+        };
+        /** @description Payload of `proposal.rejected`. */
+        ProposalRejectedPayload: {
+            /** Format: uuid */
+            reviewed_by_actor_id: string;
+            reason_md?: string | null;
+        };
+        /** @description Payload of `proposal.conflict`. */
+        ProposalConflictPayload: {
+            /** @description Current values of the conflicting fields. */
+            current: Record<string, never>;
+        };
+        /** @description Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it. */
+        ProposalSupersededPayload: {
+            /** Format: uuid */
+            superseded_by_proposal_id?: string | null;
+        };
+        /** @description Payload of `actor.created`. */
+        ActorCreatedPayload: {
+            actor: components["schemas"]["Actor"];
+        };
+        /** @description Payload of `actor.disabled`. */
+        ActorDisabledPayload: Record<string, never>;
+        /** @description Payload of `member.added`. */
+        MemberAddedPayload: {
+            /** @enum {string} */
+            role: "owner" | "admin" | "member" | "guest";
+        };
+        /** @description Payload of `member.role_changed`. */
+        MemberRoleChangedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                role?: {
+                    /** @enum {string} */
+                    from: "owner" | "admin" | "member" | "guest";
+                    /** @enum {string} */
+                    to: "owner" | "admin" | "member" | "guest";
+                };
+            };
+        };
+        /** @description Payload of `member.removed`. */
+        MemberRemovedPayload: Record<string, never>;
+        /** @description Payload of `token.issued`. Never contains the token. Visible to admins only. */
+        TokenIssuedPayload: {
+            /** Format: uuid */
+            token_id: string;
+            scopes: string[];
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        /** @description Payload of `token.revoked`. Visible to admins only. */
+        TokenRevokedPayload: {
+            /** Format: uuid */
+            token_id: string;
+        };
+        /** @description Payload of `app.installed`. */
+        AppInstalledPayload: {
+            manifest_id: string;
+            version: string;
+            granted_scopes: string[];
+        };
+        /** @description Payload of `app.scopes_changed`. */
+        AppScopesChangedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                granted_scopes?: {
+                    from: string[];
+                    to: string[];
+                };
+            };
+        };
+        /** @description Payload of `app.uninstalled`. */
+        AppUninstalledPayload: Record<string, never>;
+        /** @description Payload of `app.webhook_secret_rotated`. Never contains a secret. */
+        AppWebhookSecretRotatedPayload: {
+            /** Format: date-time */
+            previous_secret_expires_at: string | null;
+        };
+        /** @description Payload of `app.webhook_disabled`. */
+        AppWebhookDisabledPayload: {
+            /** @enum {string} */
+            reason: "gone" | "failing" | "manual";
+        };
+        /** @description Payload of `app.webhook_enabled`. */
+        AppWebhookEnabledPayload: Record<string, never>;
+        /** @description Payload of `access.revoked`. Per recipient. The recipient deletes the subject and everything under it from local state. */
+        AccessRevokedPayload: {
+            /** @enum {string} */
+            reason: "confidential" | "embargo" | "visibility" | "membership" | "scope" | "deleted";
+        };
+        ActorRef: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "human" | "agent" | "app";
+        };
+        EventSubject: {
+            /** @enum {string} */
+            kind: "project" | "status" | "label" | "cycle" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app";
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Present when the subject belongs to a project.
+             */
+            project_id?: string;
+            /**
+             * Format: uuid
+             * @description Present for comments and attachments.
+             */
+            item_id?: string;
+        };
+        /** @description One event. `type` selects the payload schema, listed in x-meadowboard-event-payloads; see specs/events.md. Consumers skip types they do not know. */
         Event: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Strictly increasing per workspace; the only cursor.
+             */
             seq: number;
             /** Format: uuid */
             id: string;
+            /** @description One of EventType. Kept open so that consumers built against an older release accept new types. */
             type: string;
             schema_version: number;
+            /** Format: uuid */
+            workspace_id: string;
             /** Format: date-time */
             occurred_at: string;
-            actor: components["schemas"]["Actor"];
-            on_behalf_of?: components["schemas"]["Actor"];
-            subject: Record<string, never>;
-            mutation?: Record<string, never>;
-            payload: Record<string, never>;
+            actor: components["schemas"]["ActorRef"];
+            on_behalf_of?: components["schemas"]["ActorRef"];
+            subject: components["schemas"]["EventSubject"];
+            /** @description Present when the event came from a named mutation, so a client can confirm its optimistic change. */
+            mutation?: {
+                name: components["schemas"]["MutationName"];
+                /** Format: uuid */
+                client_mutation_id: string;
+            };
+            /** @description The <Type>Payload schema for this type. */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        App: {
+            /**
+             * Format: uuid
+             * @description The app actor id
+             */
+            id: string;
+            /** @description Reverse-DNS id from the manifest */
+            manifest_id: string;
+            version: string;
+            granted_scopes: string[];
+            /** Format: date-time */
+            installed_at: string;
+            webhook?: {
+                /** Format: uri */
+                url: string;
+                enabled: boolean;
+            } | null;
+        };
+        /**
+         * @description Everything the caller may see in the requested projects at `seq`.
+         *     Apply events with a greater seq on top. Comments are included only
+         *     for items in the snapshot.
+         */
+        Snapshot: {
+            /** Format: int64 */
+            seq: number;
+            projects: components["schemas"]["Project"][];
+            statuses: components["schemas"]["Status"][];
+            labels: components["schemas"]["Label"][];
+            cycles: components["schemas"]["Cycle"][];
+            items: components["schemas"]["Item"][];
+            item_links: components["schemas"]["ItemLink"][];
+            comments: components["schemas"]["Comment"][];
+            attachments: components["schemas"]["Attachment"][];
+            /** @description Every actor referenced by the rest of the snapshot */
+            actors: components["schemas"]["Actor"][];
         };
         WebhookSecret: {
             /** @description whsec_ followed by 32 random bytes in standard base64. Shown once. */
@@ -1378,50 +1939,96 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Project */
-        Project: {
+        /** @description A project with its workflow */
+        ProjectDetail: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": {
+                    project: components["schemas"]["Project"];
+                    /** @description Ordered by position */
+                    statuses: components["schemas"]["Status"][];
+                    labels: components["schemas"]["Label"][];
+                    cycles: components["schemas"]["Cycle"][];
+                };
+            };
         };
         /** @description Projects */
         ProjectList: {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": {
+                    projects: components["schemas"]["Project"][];
+                    next_cursor: string | null;
+                };
+            };
         };
-        /** @description Item */
-        Item: {
+        /** @description An item with its links and attachments */
+        ItemDetail: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Item"];
+                "application/json": {
+                    item: components["schemas"]["Item"];
+                    /** @description Links from and to the item that the caller may see */
+                    links: components["schemas"]["ItemLink"][];
+                    attachments: components["schemas"]["Attachment"][];
+                };
             };
         };
-        /** @description Items */
+        /** @description Items, ordered by rank */
         ItemList: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 "application/json": {
-                    items?: components["schemas"]["Item"][];
-                    next_cursor?: string | null;
+                    items: components["schemas"]["Item"][];
+                    next_cursor: string | null;
                 };
             };
         };
-        /** @description Events */
+        /** @description Comments */
+        CommentList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    comments: components["schemas"]["Comment"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
+        /** @description Events in seq order */
         EventList: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 "application/json": {
-                    events?: components["schemas"]["Event"][];
-                    next_after?: number;
+                    events: components["schemas"]["Event"][];
+                    /**
+                     * Format: int64
+                     * @description Pass as after to continue
+                     */
+                    next_after: number;
+                };
+            };
+        };
+        /** @description Events about the item, newest first */
+        Timeline: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    events: components["schemas"]["Event"][];
+                    next_cursor: string | null;
                 };
             };
         };
@@ -1430,13 +2037,21 @@ export interface components {
             headers: {
                 [name: string]: unknown;
             };
-            content?: never;
+            content: {
+                "application/json": {
+                    proposals: components["schemas"]["Proposal"][];
+                    next_cursor: string | null;
+                };
+            };
         };
     };
     parameters: {
         projectId: string;
         itemId: string;
         appId: string;
+        /** @description Opaque cursor from a previous next_cursor */
+        cursor: string;
+        limit: number;
     };
     requestBodies: never;
     headers: never;
@@ -1446,7 +2061,13 @@ export type $defs = Record<string, never>;
 export interface operations {
     listProjects: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include archived projects */
+                archived?: boolean;
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1467,17 +2088,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["Project"];
+            200: components["responses"]["ProjectDetail"];
             404: components["responses"]["Problem"];
         };
     };
     listItems: {
         parameters: {
             query?: {
+                /** @description Status id */
                 status?: string;
+                status_category?: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
                 assignee?: string;
-                cursor?: string;
-                limit?: number;
+                /** @description Label id */
+                label?: string;
+                /** @description Cycle id */
+                cycle?: string;
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
             };
             header?: never;
             path: {
@@ -1488,6 +2116,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ItemList"];
+            404: components["responses"]["Problem"];
         };
     };
     getItem: {
@@ -1501,13 +2130,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["Item"];
+            200: components["responses"]["ItemDetail"];
             404: components["responses"]["Problem"];
         };
     };
-    getItemTimeline: {
+    listComments: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
             header?: never;
             path: {
                 itemId: components["parameters"]["itemId"];
@@ -1516,13 +2149,38 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["EventList"];
+            200: components["responses"]["CommentList"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getItemTimeline: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path: {
+                itemId: components["parameters"]["itemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Timeline"];
+            404: components["responses"]["Problem"];
         };
     };
     listProposals: {
         parameters: {
             query?: {
                 status?: "open" | "approved" | "rejected" | "conflict" | "superseded";
+                /** @description Item id */
+                item?: string;
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
             };
             header?: never;
             path?: never;
@@ -1575,7 +2233,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Snapshot"];
+                };
             };
         };
     };
@@ -1633,7 +2293,11 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        apps: components["schemas"]["App"][];
+                    };
+                };
             };
         };
     };
