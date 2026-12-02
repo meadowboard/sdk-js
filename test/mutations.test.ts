@@ -138,12 +138,13 @@ describe("mutate", () => {
 });
 
 describe("mutationCatalog", () => {
-  it("lists scopes and events for every mutation", () => {
+  // Scopes may be empty: such mutations are for humans signed in with a
+  // session only, never for tokens.
+  it("lists events for every mutation", () => {
     expect(mutationCatalog.setConfidential.scopes).toContain("confidential:read");
     expect(mutationCatalog.addLabel.commutative).toBe(true);
     for (const [name, info] of Object.entries(mutationCatalog)) {
       expect(info.version, name).toBeGreaterThan(0);
-      expect(info.scopes.length, name).toBeGreaterThan(0);
       expect(info.events.length, name).toBeGreaterThan(0);
     }
   });
