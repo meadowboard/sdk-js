@@ -15,10 +15,15 @@ export type Evidence = Schemas["Evidence"];
 export interface MutationInfo {
   /** Latest version of the mutation's args. */
   readonly version: number;
-  /** OAuth scopes the caller needs. */
+  /** OAuth scopes the caller needs. Empty means only humans signed in with a session may submit it. */
   readonly scopes: readonly string[];
   /** Event types an applied mutation emits. */
   readonly events: readonly string[];
   /** Commutative mutations never conflict with concurrent edits. */
   readonly commutative: boolean;
+  /**
+   * `low` or `high`. An agent with autonomy `auto_low_risk` gets low-risk
+   * mutations applied and high-risk ones turned into proposals.
+   */
+  readonly risk: "low" | "high";
 }

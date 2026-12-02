@@ -8,6 +8,9 @@ export interface EventPayloads {
   "access.revoked": Schemas["AccessRevokedPayload"];
   "actor.created": Schemas["ActorCreatedPayload"];
   "actor.disabled": Schemas["ActorDisabledPayload"];
+  "actor.enabled": Schemas["ActorEnabledPayload"];
+  "agent.client_secret_created": Schemas["AgentClientSecretCreatedPayload"];
+  "agent.updated": Schemas["AgentUpdatedPayload"];
   "app.installed": Schemas["AppInstalledPayload"];
   "app.scopes_changed": Schemas["AppScopesChangedPayload"];
   "app.uninstalled": Schemas["AppUninstalledPayload"];
@@ -22,6 +25,8 @@ export interface EventPayloads {
   "cycle.created": Schemas["CycleCreatedPayload"];
   "cycle.deleted": Schemas["CycleDeletedPayload"];
   "cycle.updated": Schemas["CycleUpdatedPayload"];
+  "item.access_granted": Schemas["ItemAccessGrantedPayload"];
+  "item.access_revoked": Schemas["ItemAccessRevokedPayload"];
   "item.confidentiality_changed": Schemas["ItemConfidentialityChangedPayload"];
   "item.created": Schemas["ItemCreatedPayload"];
   "item.deleted": Schemas["ItemDeletedPayload"];
@@ -36,6 +41,8 @@ export interface EventPayloads {
   "member.role_changed": Schemas["MemberRoleChangedPayload"];
   "project.archived": Schemas["ProjectArchivedPayload"];
   "project.created": Schemas["ProjectCreatedPayload"];
+  "project.member_added": Schemas["ProjectMemberAddedPayload"];
+  "project.member_removed": Schemas["ProjectMemberRemovedPayload"];
   "project.unarchived": Schemas["ProjectUnarchivedPayload"];
   "project.updated": Schemas["ProjectUpdatedPayload"];
   "proposal.approved": Schemas["ProposalApprovedPayload"];
@@ -55,6 +62,9 @@ export const eventTypes = [
   "access.revoked",
   "actor.created",
   "actor.disabled",
+  "actor.enabled",
+  "agent.client_secret_created",
+  "agent.updated",
   "app.installed",
   "app.scopes_changed",
   "app.uninstalled",
@@ -69,6 +79,8 @@ export const eventTypes = [
   "cycle.created",
   "cycle.deleted",
   "cycle.updated",
+  "item.access_granted",
+  "item.access_revoked",
   "item.confidentiality_changed",
   "item.created",
   "item.deleted",
@@ -83,6 +95,8 @@ export const eventTypes = [
   "member.role_changed",
   "project.archived",
   "project.created",
+  "project.member_added",
+  "project.member_removed",
   "project.unarchived",
   "project.updated",
   "proposal.approved",

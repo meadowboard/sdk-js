@@ -143,6 +143,8 @@ describe("mutationCatalog", () => {
   it("lists events for every mutation", () => {
     expect(mutationCatalog.setConfidential.scopes).toContain("confidential:read");
     expect(mutationCatalog.addLabel.commutative).toBe(true);
+    expect(mutationCatalog.addLabel.risk).toBe("low");
+    expect(mutationCatalog.setConfidential.risk).toBe("high");
     for (const [name, info] of Object.entries(mutationCatalog)) {
       expect(info.version, name).toBeGreaterThan(0);
       expect(info.events.length, name).toBeGreaterThan(0);

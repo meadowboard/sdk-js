@@ -272,6 +272,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the workspace's agents */
+        get: operations["listAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/{agentId}/client-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create or rotate an agent's OAuth client credentials
+         * @description Creates a new OAuth client for the agent and returns its secret once.
+         *     The agent's previous client, if any, is revoked; tokens it issued stay
+         *     valid until they expire unless revoke_tokens is true. Allowed for the
+         *     agent's owner and admins, with a session. The credentials are used at
+         *     the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+         */
+        post: operations["createAgentClientSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -372,7 +413,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -642,6 +683,32 @@ export interface components {
              */
             embargo_until: string | null;
         };
+        /** @description Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md. */
+        GrantItemAccessArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /**
+             * Format: uuid
+             * @description A human, agent or app of the workspace.
+             */
+            actor_id: string;
+        };
+        /** @description Take an actor's explicit access to an item away. See specs/mutations/revokeItemAccess.md. */
+        RevokeItemAccessArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /**
+             * Format: uuid
+             * @description A human, agent or app of the workspace.
+             */
+            actor_id: string;
+        };
         /** @description Create a project with the default statuses. See specs/mutations/createProject.md. */
         CreateProjectArgs: {
             /**
@@ -691,6 +758,32 @@ export interface components {
              * @description The project.
              */
             project_id: string;
+        };
+        /** @description Add an actor to a project's members. See specs/mutations/addProjectMember.md. */
+        AddProjectMemberArgs: {
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            /**
+             * Format: uuid
+             * @description A human, agent or app of the workspace.
+             */
+            actor_id: string;
+        };
+        /** @description Remove an actor from a project's members. See specs/mutations/removeProjectMember.md. */
+        RemoveProjectMemberArgs: {
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            /**
+             * Format: uuid
+             * @description A human, agent or app of the workspace.
+             */
+            actor_id: string;
         };
         /** @description Add a status to a project's workflow. See specs/mutations/createStatus.md. */
         CreateStatusArgs: {
@@ -862,6 +955,73 @@ export interface components {
             proposal_id: string;
             /** @description Why it was rejected, for the proposer. */
             reason_md?: string;
+        };
+        /** @description Register an agent. See specs/mutations/createAgent.md. */
+        CreateAgentArgs: {
+            /**
+             * Format: uuid
+             * @description Actor id of the new agent, a client-generated UUIDv7.
+             */
+            agent_id: string;
+            display_name: string;
+            description?: string;
+            /**
+             * Format: uuid
+             * @description The human responsible for the agent; its tokens act on this human's behalf. Default: the caller.
+             */
+            owner_actor_id?: string;
+            /**
+             * @description `propose`: every change becomes a proposal. `auto_low_risk`: low-risk mutations apply directly, the rest become proposals. `auto`: everything the scopes allow applies directly.
+             * @default propose
+             * @enum {string}
+             */
+            autonomy_level: "propose" | "auto_low_risk" | "auto";
+            /** @description The most the agent's tokens may carry. */
+            granted_scopes: components["schemas"]["OAuthScope"][];
+            /** @description Free text, e.g. the model the agent runs on. Informational. */
+            model_hint?: string;
+        };
+        /** @description Change an agent's name, description, owner, autonomy or scopes. See specs/mutations/updateAgent.md. */
+        UpdateAgentArgs: {
+            /**
+             * Format: uuid
+             * @description The agent's actor id.
+             */
+            agent_id: string;
+            /** @description Only the fields to change. */
+            fields: {
+                display_name?: string;
+                description?: string;
+                /**
+                 * Format: uuid
+                 * @description The new owner, an active human member.
+                 */
+                owner_actor_id?: string;
+                /**
+                 * @description `propose`: every change becomes a proposal. `auto_low_risk`: low-risk mutations apply directly, the rest become proposals. `auto`: everything the scopes allow applies directly.
+                 * @enum {string}
+                 */
+                autonomy_level?: "propose" | "auto_low_risk" | "auto";
+                /** @description The most the agent's tokens may carry. */
+                granted_scopes?: components["schemas"]["OAuthScope"][];
+                model_hint?: string | null;
+            };
+        };
+        /** @description Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md. */
+        DisableAgentArgs: {
+            /**
+             * Format: uuid
+             * @description The agent's actor id.
+             */
+            agent_id: string;
+        };
+        /** @description Enable a disabled agent. See specs/mutations/enableAgent.md. */
+        EnableAgentArgs: {
+            /**
+             * Format: uuid
+             * @description The agent's actor id.
+             */
+            agent_id: string;
         };
         CreateItemMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -1071,6 +1231,32 @@ export interface components {
              */
             name: "setConfidential";
         };
+        GrantItemAccessMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "grantItemAccess";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["GrantItemAccessArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "grantItemAccess";
+        };
+        RevokeItemAccessMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "revokeItemAccess";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RevokeItemAccessArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "revokeItemAccess";
+        };
         CreateProjectMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "createProject";
@@ -1122,6 +1308,32 @@ export interface components {
              * @enum {string}
              */
             name: "unarchiveProject";
+        };
+        AddProjectMemberMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "addProjectMember";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["AddProjectMemberArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "addProjectMember";
+        };
+        RemoveProjectMemberMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "removeProjectMember";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RemoveProjectMemberArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "removeProjectMember";
         };
         CreateStatusMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -1279,6 +1491,58 @@ export interface components {
              */
             name: "rejectProposal";
         };
+        CreateAgentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createAgent";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateAgentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createAgent";
+        };
+        UpdateAgentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateAgent";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateAgentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateAgent";
+        };
+        DisableAgentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "disableAgent";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DisableAgentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "disableAgent";
+        };
+        EnableAgentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "enableAgent";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["EnableAgentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "enableAgent";
+        };
         /** @description Fields shared by every mutation. See specs/mutations/README.md. */
         MutationEnvelope: {
             /**
@@ -1339,7 +1603,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -1444,6 +1708,15 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        AgentDetails: {
+            /** Format: uuid */
+            owner_actor_id: string;
+            description: string | null;
+            /** @enum {string} */
+            autonomy_level: "propose" | "auto_low_risk" | "auto";
+            granted_scopes: components["schemas"]["OAuthScope"][];
+            model_hint: string | null;
+        };
         Proposal: {
             /** Format: uuid */
             id: string;
@@ -1472,7 +1745,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "member.added" | "member.role_changed" | "member.removed" | "token.issued" | "token.revoked" | "app.installed" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "access.revoked";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "token.issued" | "token.revoked" | "app.installed" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "access.revoked";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -1501,6 +1774,16 @@ export interface components {
         };
         /** @description Payload of `project.unarchived`. */
         ProjectUnarchivedPayload: Record<string, never>;
+        /** @description Payload of `project.member_added`. */
+        ProjectMemberAddedPayload: {
+            /** Format: uuid */
+            actor_id: string;
+        };
+        /** @description Payload of `project.member_removed`. */
+        ProjectMemberRemovedPayload: {
+            /** Format: uuid */
+            actor_id: string;
+        };
         /** @description Payload of `status.created`. */
         StatusCreatedPayload: {
             status: components["schemas"]["Status"];
@@ -1670,6 +1953,16 @@ export interface components {
             /** @description The item version after this change. */
             version: number;
         };
+        /** @description Payload of `item.access_granted`. Visible to viewers with explicit access to the item. */
+        ItemAccessGrantedPayload: {
+            /** Format: uuid */
+            actor_id: string;
+        };
+        /** @description Payload of `item.access_revoked`. Visible to viewers with explicit access to the item. */
+        ItemAccessRevokedPayload: {
+            /** Format: uuid */
+            actor_id: string;
+        };
         /** @description Payload of `item.link_added`. The subject is the from item. */
         ItemLinkAddedPayload: {
             /** Format: uuid */
@@ -1743,12 +2036,56 @@ export interface components {
             /** Format: uuid */
             superseded_by_proposal_id?: string | null;
         };
-        /** @description Payload of `actor.created`. */
+        /** @description Payload of `actor.created`. `agent` is present for agents. */
         ActorCreatedPayload: {
             actor: components["schemas"]["Actor"];
+            agent?: components["schemas"]["AgentDetails"];
         };
         /** @description Payload of `actor.disabled`. */
         ActorDisabledPayload: Record<string, never>;
+        /** @description Payload of `actor.enabled`. */
+        ActorEnabledPayload: Record<string, never>;
+        /** @description Payload of `agent.updated`. */
+        AgentUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                display_name?: {
+                    from: string;
+                    to: string;
+                };
+                description?: {
+                    from: string | null;
+                    to: string | null;
+                };
+                owner_actor_id?: {
+                    /** Format: uuid */
+                    from: string;
+                    /** Format: uuid */
+                    to: string;
+                };
+                autonomy_level?: {
+                    /** @enum {string} */
+                    from: "propose" | "auto_low_risk" | "auto";
+                    /** @enum {string} */
+                    to: "propose" | "auto_low_risk" | "auto";
+                };
+                granted_scopes?: {
+                    from: components["schemas"]["OAuthScope"][];
+                    to: components["schemas"]["OAuthScope"][];
+                };
+                model_hint?: {
+                    from: string | null;
+                    to: string | null;
+                };
+            };
+        };
+        /** @description Payload of `agent.client_secret_created`. Never contains the secret. Visible to the owner and admins only. */
+        AgentClientSecretCreatedPayload: {
+            /** Format: uuid */
+            client_id: string;
+            /** Format: uuid */
+            revoked_client_id?: string | null;
+        };
         /** @description Payload of `member.added`. */
         MemberAddedPayload: {
             /** @enum {string} */
@@ -1785,15 +2122,15 @@ export interface components {
         AppInstalledPayload: {
             manifest_id: string;
             version: string;
-            granted_scopes: string[];
+            granted_scopes: components["schemas"]["OAuthScope"][];
         };
         /** @description Payload of `app.scopes_changed`. */
         AppScopesChangedPayload: {
             /** @description Only the fields that changed, each with its value before and after. */
             changes: {
                 granted_scopes?: {
-                    from: string[];
-                    to: string[];
+                    from: components["schemas"]["OAuthScope"][];
+                    to: components["schemas"]["OAuthScope"][];
                 };
             };
         };
@@ -1868,6 +2205,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        Agent: {
+            actor: components["schemas"]["Actor"];
+            /** @enum {string} */
+            status: "active" | "disabled";
+            details: components["schemas"]["AgentDetails"];
+            /**
+             * Format: uuid
+             * @description The current OAuth client, if credentials exist
+             */
+            client_id?: string | null;
+        };
+        AgentClientCredentials: {
+            /** Format: uuid */
+            client_id: string;
+            /** @description Shown once. Only its hash is stored. */
+            client_secret: string;
+        };
         App: {
             /**
              * Format: uuid
@@ -1877,7 +2231,7 @@ export interface components {
             /** @description Reverse-DNS id from the manifest */
             manifest_id: string;
             version: string;
-            granted_scopes: string[];
+            granted_scopes: components["schemas"]["OAuthScope"][];
             /** Format: date-time */
             installed_at: string;
             webhook?: {
@@ -1904,6 +2258,137 @@ export interface components {
             attachments: components["schemas"]["Attachment"][];
             /** @description Every actor referenced by the rest of the snapshot */
             actors: components["schemas"]["Actor"][];
+        };
+        /**
+         * @description OAuth scope for agents and apps. See specs/app-manifest.md.
+         * @enum {string}
+         */
+        OAuthScope: "items:read" | "items:write" | "items:propose" | "comments:read" | "comments:write" | "attachments:write" | "projects:read" | "projects:write" | "members:read" | "confidential:read";
+        /**
+         * @description The manifest an app serves at its manifest URL. See specs/app-manifest.md.
+         *     A manifest_version the host does not know is rejected.
+         */
+        AppManifest: {
+            /** @enum {integer} */
+            manifest_version: 1;
+            /** @description Reverse-DNS id, e.g. com.example.files */
+            id: string;
+            name_key: components["schemas"]["AppMessageKey"];
+            description_key?: components["schemas"]["AppMessageKey"];
+            publisher: {
+                name: string;
+                /** Format: uri */
+                url: string;
+                /** Format: email */
+                contact: string;
+            };
+            /** @description Semantic version */
+            version: string;
+            /** @description SPDX license expression */
+            license: string;
+            /**
+             * Format: uri
+             * @description Relative URLs in the manifest resolve against it
+             */
+            base_url: string;
+            icon_url?: components["schemas"]["AppUrl"];
+            /** @description Catalogues served at base_url/locales/<locale>.json. Must include en. */
+            locales: string[];
+            scopes: components["schemas"]["OAuthScope"][];
+            /** @description Event types delivered to the webhook */
+            events?: components["schemas"]["EventType"][];
+            webhook?: {
+                url: components["schemas"]["AppUrl"];
+            };
+            mcp_tools?: {
+                /** @description Exposed by the core MCP server as <app id>.<name> */
+                name: string;
+                description_key: components["schemas"]["AppMessageKey"];
+                /** @description JSON Schema 2020-12 for the arguments; must have type object */
+                input_schema: Record<string, never>;
+                endpoint: components["schemas"]["AppUrl"];
+            }[];
+            ui?: {
+                item_side_panel?: components["schemas"]["AppUiSlot"];
+                item_actions?: (components["schemas"]["AppUiSlot"] & {
+                    id: string;
+                    label_key: components["schemas"]["AppMessageKey"];
+                })[];
+                settings_page?: components["schemas"]["AppUiSlot"];
+                attachment_source?: {
+                    label_key: components["schemas"]["AppMessageKey"];
+                    picker_url: components["schemas"]["AppUrl"];
+                };
+            };
+            custom_fields?: {
+                key: string;
+                /** @enum {string} */
+                type: "string" | "number" | "boolean" | "date" | "url" | "enum";
+                label_key: components["schemas"]["AppMessageKey"];
+                /** @description Required when type is enum */
+                options?: {
+                    value: string;
+                    label_key: components["schemas"]["AppMessageKey"];
+                }[];
+            }[];
+        };
+        /**
+         * @description A UI extension. declarative: the host calls endpoint and renders the
+         *     returned AppUiNode tree. iframe: the host loads url in a sandboxed
+         *     iframe that talks only through the app bridge.
+         */
+        AppUiSlot: {
+            /** @enum {string} */
+            mode: "declarative" | "iframe";
+            endpoint?: components["schemas"]["AppUrl"];
+            url?: components["schemas"]["AppUrl"];
+            /**
+             * @description Iframe dialogs only
+             * @default medium
+             * @enum {string}
+             */
+            size: "small" | "medium" | "large";
+            /**
+             * @description Iframe only. Adds allow-same-origin to the sandbox; shown to the admin at install as an extra permission.
+             * @default false
+             */
+            allow_same_origin: boolean;
+        };
+        /** @description An https URL, or a path relative to base_url */
+        AppUrl: string;
+        /** @description Key in the app's own message catalogue */
+        AppMessageKey: string;
+        /**
+         * @description One node of a declarative UI tree. The host validates the tree, drops
+         *     unknown node types and properties, and renders it with its own
+         *     accessible components. Text comes pre-localised by the app for the
+         *     locale it was asked for. Trees are at most 8 levels deep and 200 nodes.
+         */
+        AppUiNode: {
+            /** @enum {string} */
+            type: "card" | "field" | "text" | "list" | "button" | "link" | "badge" | "divider";
+            /** @description card */
+            title?: string;
+            /** @description field, button, link, badge */
+            label?: string;
+            /** @description field */
+            value?: string;
+            /** @description text: plain text, no markup */
+            text?: string;
+            /**
+             * Format: uri
+             * @description link: opens in a new tab
+             */
+            href?: string;
+            /** @description button: action id posted back to the slot endpoint */
+            action?: string;
+            /**
+             * @description badge
+             * @enum {string}
+             */
+            tone?: "neutral" | "info" | "success" | "warning" | "danger";
+            /** @description card, list */
+            children?: components["schemas"]["AppUiNode"][];
         };
         WebhookSecret: {
             /** @description whsec_ followed by 32 random bytes in standard base64. Shown once. */
@@ -2313,7 +2798,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uri */
                     manifest_url: string;
-                    granted_scopes: string[];
+                    granted_scopes: components["schemas"]["OAuthScope"][];
                 };
             };
         };
@@ -2400,6 +2885,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAgents: {
+        parameters: {
+            query?: {
+                status?: "active" | "disabled";
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Agents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        agents: components["schemas"]["Agent"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    createAgentClientSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Also revoke every token of the agent now
+                     * @default false
+                     */
+                    revoke_tokens?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description New credentials, shown once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentClientCredentials"];
+                };
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
