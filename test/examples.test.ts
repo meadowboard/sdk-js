@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createClient } from "../src/index.js";
 import { run as agentAuth } from "../examples/agent-auth.js";
+import { run as appLogin } from "../examples/app-login.js";
 import { run as autoLabel } from "../examples/auto-label.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
@@ -124,5 +125,61 @@ describe("examples", () => {
     expect(lines).toEqual(["#7 App crashes on login: proposed"]);
     expect(mutations).toHaveLength(1);
     expect(mutations[0]).toMatchObject({ name: "addLabel", args: { item_id: item(7, "").id, label_id: labelId } });
+  });
+
+  describe("app-login", () => {
+    // A fake authorization server and API that checks PKCE. The test's
+    // "browser" calls authorize() instead of a person signing in.
+    function fakeServer() {
+      const challenges = new Map<string, string>();
+      const authorize = (url: string) => {
+        const q = new URL(url).searchParams;
+        expect(q.get("code_challenge_method")).toBe("S256");
+        challenges.set("code-1", q.get("code_challenge")!);
+        return `${q.get("redirect_uri")}?code=code-1&state=${encodeURIComponent(q.get("state")!)}`;
+      };
+      const fetch = async (req: Request) => {
+        if (req.url.endsWith("/oauth/token")) {
+          const form = new URLSearchParams(await req.text());
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(form.get("code_verifier")!));
+          const s256 = btoa(String.fromCharCode(...new Uint8Array(digest)))
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_")
+            .replace(/=+$/, "");
+          return s256 === challenges.get(form.get("code")!) && form.get("client_id") === "cli-app"
+            ? json({ access_token: "at-1", token_type: "Bearer", expires_in: 3600 })
+            : json({ error: "invalid_grant" }, 400);
+        }
+        return req.headers.get("Authorization") === "Bearer at-1"
+          ? json({ kind: "human", display_name: "Ada" })
+          : json({ title: "Unauthorized" }, 401);
+      };
+      return { authorize, fetch };
+    }
+
+    it("signs in with PKCE", async () => {
+      const { authorize, fetch } = fakeServer();
+      const me = await appLogin({
+        baseUrl: BASE,
+        clientId: "cli-app",
+        fetch,
+        open: (url) => void globalThis.fetch(authorize(url)),
+      });
+      expect(me).toEqual({ kind: "human", display_name: "Ada" });
+    });
+
+    it("rejects a redirect with a foreign state", async () => {
+      const { fetch } = fakeServer();
+      const login = appLogin({
+        baseUrl: BASE,
+        clientId: "cli-app",
+        fetch,
+        open: (url) => {
+          const redirect = new URL(url).searchParams.get("redirect_uri")!;
+          void globalThis.fetch(`${redirect}?code=code-1&state=forged`);
+        },
+      });
+      await expect(login).rejects.toThrow("state mismatch");
+    });
   });
 });

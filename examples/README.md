@@ -7,12 +7,14 @@ Small programs that run against a Meadowboard server. They read their settings f
 | `MEADOWBOARD_URL` | all | API base URL including `/v1`, e.g. `https://example.meadowboard.com/v1` |
 | `MEADOWBOARD_TOKEN` | list-items, follow-events, auto-label | A bearer token |
 | `MEADOWBOARD_CLIENT_ID`, `MEADOWBOARD_CLIENT_SECRET` | agent-auth | OAuth client credentials of an agent |
+| `MEADOWBOARD_CLIENT_ID` | app-login | Client ID of a public app registered with the redirect URI `http://127.0.0.1/callback` |
 
 | Example | Shows |
 |---|---|
 | [`list-items.ts`](list-items.ts) | Listing every item in a project, following `next_cursor` |
 | [`follow-events.ts`](follow-events.ts) | Following the event feed and resuming from a saved cursor |
 | [`agent-auth.ts`](agent-auth.ts) | Authenticating an agent with the client credentials grant |
+| [`app-login.ts`](app-login.ts) | Signing a person in from a command-line app with the authorization code grant, PKCE and a loopback redirect |
 | [`auto-label.ts`](auto-label.ts) | A small agent: labels new items that match a keyword, using typed event payloads and `mutate` |
 
 They import `@meadowboard/sdk`, which resolves to this package, so build it first. Node.js 24 runs TypeScript directly:
