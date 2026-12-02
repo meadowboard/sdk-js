@@ -19,7 +19,7 @@
   ],
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "packageManager": "pnpm@10.28.0",
   "scripts": {
@@ -34,7 +34,7 @@
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^24.19.4",
     "openapi-typescript": "^7.13.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

@@ -12,7 +12,7 @@ Meadowboard is an open-source, agent-native project tracker: agents and apps wor
 npm install @meadowboard/sdk
 ```
 
-Works in Node.js 20+, Deno, Bun and browsers. The only runtime dependency is [openapi-fetch](https://github.com/openapi-ts/openapi-typescript/tree/main/packages/openapi-fetch).
+Works in Node.js 22+, Deno, Bun and browsers. The only runtime dependency is [openapi-fetch](https://github.com/openapi-ts/openapi-typescript/tree/main/packages/openapi-fetch).
 
 ## Use
 
