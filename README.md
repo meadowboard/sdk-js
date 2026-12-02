@@ -37,6 +37,21 @@ try {
 
 Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
 
+### Mutations
+
+Every change is a named mutation. `mutate` type-checks the args against the specs and retries safely:
+
+```ts
+import { mutate } from "@meadowboard/sdk";
+
+const result = await mutate(mb, "setStatus", { item_id, status_id }, { baseItemVersion: item.version });
+if (result.status === "proposed") {
+  // a person will review the change
+}
+```
+
+`mutationCatalog` lists each mutation's version, required scopes and events.
+
 ### Webhooks
 
 Verify each delivery against the raw request body before parsing it:
