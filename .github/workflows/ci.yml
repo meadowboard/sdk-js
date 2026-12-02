@@ -33,7 +33,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm docs
+      - run: pnpm run api-docs
 
   generated:
     runs-on: ubuntu-latest

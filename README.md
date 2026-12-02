@@ -108,7 +108,7 @@ During a secret rotation, pass both secrets: `createWebhookVerifier([current, pr
 
 ## API reference
 
-Every export has TSDoc comments, so editors show them on hover. To browse the full reference as HTML, run `pnpm docs` and open `docs/api/index.html`. CI builds it with warnings treated as errors, so broken `{@link}` references fail the build.
+Every export has TSDoc comments, so editors show them on hover. To browse the full reference as HTML, run `pnpm run api-docs` and open `docs/api/index.html`. CI builds it with warnings treated as errors, so broken `{@link}` references fail the build.
 
 ## How the client is generated
 

@@ -1,7 +1,7 @@
 // @ts-check
 import { OptionDefaults } from "typedoc";
 
-/** API reference for @meadowboard/sdk. Run `pnpm docs`; output goes to docs/api/. */
+/** API reference for @meadowboard/sdk. Run `pnpm run api-docs`; output goes to docs/api/. */
 /** @type {Partial<import("typedoc").TypeDocOptions>} */
 export default {
   entryPoints: ["src/index.ts"],

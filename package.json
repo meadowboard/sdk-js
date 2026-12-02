@@ -29,7 +29,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "docs": "typedoc"
+    "api-docs": "typedoc"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0"
