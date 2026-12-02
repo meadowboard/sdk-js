@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createClient } from "../src/index.js";
 import { run as agentAuth } from "../examples/agent-auth.js";
+import { run as autoLabel } from "../examples/auto-label.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
 
@@ -87,5 +88,41 @@ describe("examples", () => {
     await expect(agentAuth({ baseUrl: BASE, clientId: "agent-1", clientSecret: "wrong", fetch })).rejects.toThrow(
       "invalid_client",
     );
+  });
+
+  it("auto-label labels only matching new items", async () => {
+    const labelId = "0193c9e2-0000-7000-8000-0000000000b1";
+    const created = (seq: number, number: number, title: string) => ({
+      ...event(seq, "item.created", "human"),
+      payload: { item: item(number, title) },
+    });
+    const mutations: Record<string, unknown>[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        if (req.url.includes("/mutations")) {
+          mutations.push((await req.json()) as Record<string, unknown>);
+          return json({ status: "proposed", proposal_id: "0193c9e2-0000-7000-8000-0000000000c1" });
+        }
+        const after = new URL(req.url).searchParams.get("after");
+        return after === "0"
+          ? json({
+              next_after: 3,
+              events: [
+                created(1, 7, "App crashes on login"),
+                created(2, 8, "Update the docs"),
+                { ...event(3, "item.teleported", "human"), payload: {} },
+              ],
+            })
+          : json({ next_after: 3, events: [] });
+      },
+    });
+    const lines: string[] = [];
+    const signal = AbortSignal.timeout(100);
+    await expect(autoLabel(mb, labelId, "CRASH", (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
+
+    expect(lines).toEqual(["#7 App crashes on login: proposed"]);
+    expect(mutations).toHaveLength(1);
+    expect(mutations[0]).toMatchObject({ name: "addLabel", args: { item_id: item(7, "").id, label_id: labelId } });
   });
 });
