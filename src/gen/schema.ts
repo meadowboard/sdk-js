@@ -79,6 +79,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find items whose meaning is close to an item or to a piece of text
+         * @description Semantic search over item titles and bodies using the workspace's
+         *     embedding provider, for duplicate detection and triage. Give either
+         *     item_id (find items similar to it, excluding itself) or text (for
+         *     example a new forge issue before it becomes an item). Results are the
+         *     closest items first, with a score from 0 to 1, and include only items
+         *     the caller may see. Fails with search.embeddings_unavailable (409) when
+         *     the workspace has no embedding provider or items are still being
+         *     embedded for a new model. The text is sent to the configured provider
+         *     and is not stored.
+         */
+        post: operations["findSimilarItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{itemId}": {
         parameters: {
             query?: never;
@@ -327,6 +355,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agents/{agentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one agent */
+        get: operations["getAgent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/{agentId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an agent's proposal and approval statistics
+         * @description Counts for the supervision console over a time window (by created_at
+         *     of proposals and occurred_at of events). Only proposals and events the
+         *     caller may see are counted, so two callers can get different numbers.
+         *     approval_rate is approved / (approved + rejected), or null when
+         *     nothing in the window was reviewed.
+         */
+        get: operations["getAgentStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/{agentId}/client-secret": {
         parameters: {
             query?: never;
@@ -452,6 +521,11 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        SimilarItem: {
+            item: components["schemas"]["Item"];
+            /** @description Cosine similarity mapped to 0..1; higher is closer */
+            score: number;
         };
         /** @description A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. */
         CustomFieldValue: string | number | boolean | null;
@@ -2298,6 +2372,27 @@ export interface components {
              */
             client_id?: string | null;
         };
+        AgentStats: {
+            /** Format: uuid */
+            agent_id: string;
+            /** Format: date-time */
+            since: string;
+            /** Format: date-time */
+            until: string;
+            /** @description Proposals the agent created in the window, by their current status */
+            proposals: {
+                open: number;
+                approved: number;
+                rejected: number;
+                conflict: number;
+                superseded: number;
+            };
+            approval_rate: number | null;
+            /** @description Mutations the agent applied directly, without a proposal */
+            mutations_applied: number;
+            /** @description Median time from creation to approval or rejection; null when nothing was reviewed */
+            median_review_seconds: number | null;
+        };
         AgentClientCredentials: {
             /** Format: uuid */
             client_id: string;
@@ -2782,6 +2877,55 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    findSimilarItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    item_id?: string;
+                    text?: string;
+                    /**
+                     * Format: uuid
+                     * @description Only items of this project
+                     */
+                    project?: string;
+                    /**
+                     * @description Include items in done and cancelled statuses
+                     * @default true
+                     */
+                    include_closed?: boolean;
+                    /** @default 0.75 */
+                    min_score?: number;
+                    /** @default 10 */
+                    limit?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Similar items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        results: components["schemas"]["SimilarItem"][];
+                        /** @description The embedding model id that produced the scores. Scores from different models are not comparable. */
+                        model: string;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
     getItem: {
         parameters: {
             query?: never;
@@ -3108,6 +3252,58 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    getAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"];
+                };
+            };
+            404: components["responses"]["Problem"];
+        };
+    };
+    getAgentStats: {
+        parameters: {
+            query?: {
+                /** @description Start of the window, inclusive. Default: 30 days before until. */
+                since?: string;
+                /** @description End of the window, exclusive. Default: now. */
+                until?: string;
+            };
+            header?: never;
+            path: {
+                agentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statistics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentStats"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     createAgentClientSecret: {
