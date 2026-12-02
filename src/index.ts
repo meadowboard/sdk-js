@@ -9,3 +9,20 @@ import type { components } from "./gen/schema.js";
 export type Schemas = components["schemas"];
 export { CursorTooOldError, EventFeed } from "./events/feed.js";
 export type { Event, FeedOptions } from "./events/feed.js";
+export {
+  authorizationUrl,
+  clientCredentials,
+  createPkce,
+  exchangeCode,
+  oauthEndpoints,
+  OAuthError,
+  refreshingToken,
+} from "./oauth/index.js";
+export type {
+  AuthorizationUrlOptions,
+  ClientCredentialsOptions,
+  ExchangeCodeOptions,
+  Pkce,
+  RefreshingTokenOptions,
+  TokenSet,
+} from "./oauth/index.js";
