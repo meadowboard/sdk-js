@@ -37,6 +37,23 @@ try {
 
 Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
 
+### Events
+
+`EventFeed` follows the event feed. `isKnownEvent` narrows an event so its payload is typed by its `type`:
+
+```ts
+import { EventFeed, isKnownEvent } from "@meadowboard/sdk";
+
+const feed = new EventFeed(mb, { after: savedCursor });
+for await (const ev of feed) {
+  if (!isKnownEvent(ev)) continue; // a newer server can send types this SDK does not know
+  if (ev.type === "item.updated" && ev.payload.changes.title) {
+    console.log(`renamed to ${ev.payload.changes.title.to}`);
+  }
+  await save(feed.cursor);
+}
+```
+
 ### Mutations
 
 Every change is a named mutation. `mutate` type-checks the args against the specs and retries safely:
