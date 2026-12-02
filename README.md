@@ -49,7 +49,7 @@ pnpm check-generated   # fail if src/gen is out of date (runs in CI)
 pnpm test
 ```
 
-To move to a new specs release, change `SPECS_VERSION`, run `pnpm generate` and commit the result.
+When `meadowboard/server` publishes a specs release, the `regenerate` workflow opens a pull request that bumps `SPECS_VERSION` and regenerates the types (`specs/release` branch). Unreleased spec changes on the server's `main` branch arrive as one rolling pull request from `specs/next`. To do it by hand, change `SPECS_VERSION`, run `pnpm generate` and commit the result, or run the `regenerate` workflow from the Actions tab.
 
 ## License
 
