@@ -69,6 +69,16 @@ if (result.status === "proposed") {
 
 `mutationCatalog` lists each mutation's version, required scopes and events.
 
+To ask a person to review a change instead of applying it, `propose` wraps the mutation in a `createProposal` (the token needs `items:propose`):
+
+```ts
+import { propose } from "@meadowboard/sdk";
+
+await propose(mb, "linkItems", { from_item_id, to_item_id, kind: "duplicates" }, {
+  rationale: "Same crash and stack trace as #12.",
+});
+```
+
 ### Webhooks
 
 Verify each delivery against the raw request body before parsing it:

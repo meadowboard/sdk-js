@@ -6,6 +6,7 @@ import { createClient } from "../src/index.js";
 import { run as agentAuth } from "../examples/agent-auth.js";
 import { run as appLogin } from "../examples/app-login.js";
 import { run as autoLabel } from "../examples/auto-label.js";
+import { run as findDuplicates } from "../examples/find-duplicates.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
 
@@ -125,6 +126,54 @@ describe("examples", () => {
     expect(lines).toEqual(["#7 App crashes on login: proposed"]);
     expect(mutations).toHaveLength(1);
     expect(mutations[0]).toMatchObject({ name: "addLabel", args: { item_id: item(7, "").id, label_id: labelId } });
+  });
+
+  it("find-duplicates proposes links for close matches", async () => {
+    const created = (seq: number, number: number, title: string) => ({
+      ...event(seq, "item.created", "human"),
+      payload: { item: item(number, title) },
+    });
+    const old = item(1, "Safari login crash");
+    const searches: Record<string, unknown>[] = [];
+    const mutations: Record<string, unknown>[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        if (req.url.endsWith("/search/similar")) {
+          const q = (await req.json()) as Record<string, unknown>;
+          searches.push(q);
+          if (q.item_id === item(7, "").id) return json({ model: "m1", results: [{ score: 0.95, item: old }] });
+          if (q.item_id === item(8, "").id) return json({ model: "m1", results: [] });
+          return new Response(JSON.stringify({ title: "Unavailable", reason_key: "search.embeddings_unavailable" }), {
+            status: 409,
+            headers: { "Content-Type": "application/problem+json" },
+          });
+        }
+        if (req.url.endsWith("/mutations")) {
+          mutations.push((await req.json()) as Record<string, unknown>);
+          return json({ status: "applied", seq: 10 });
+        }
+        const after = new URL(req.url).searchParams.get("after");
+        return after === "0"
+          ? json({
+              next_after: 3,
+              events: [created(1, 7, "Login crashes on Safari"), created(2, 8, "Update the docs"), created(3, 9, "Export to CSV")],
+            })
+          : json({ next_after: 3, events: [] });
+      },
+    });
+    const lines: string[] = [];
+    const signal = AbortSignal.timeout(100);
+    await expect(findDuplicates(mb, 0.9, (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
+
+    expect(lines).toEqual(["#7: proposed as a duplicate of #1 (0.95)", "#9: similarity search unavailable, skipped"]);
+    expect(searches).toHaveLength(3);
+    expect(searches[0]).toEqual({ item_id: item(7, "").id, limit: 1, min_score: 0.9 });
+    expect(mutations).toHaveLength(1);
+    expect(mutations[0]).toMatchObject({
+      name: "createProposal",
+      args: { mutation: { name: "linkItems", args: { from_item_id: item(7, "").id, to_item_id: old.id, kind: "duplicates" } } },
+    });
   });
 
   describe("app-login", () => {
