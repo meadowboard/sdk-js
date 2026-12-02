@@ -144,6 +144,7 @@ describe("mutationCatalog", () => {
     expect(mutationCatalog.setConfidential.scopes).toContain("confidential:read");
     expect(mutationCatalog.addLabel.commutative).toBe(true);
     expect(mutationCatalog.addLabel.risk).toBe("low");
+    expect(mutationCatalog.updateItemFields.reasons["item.not_found"]).toBe(404);
     expect(mutationCatalog.setConfidential.risk).toBe("high");
     for (const [name, info] of Object.entries(mutationCatalog)) {
       expect(info.version, name).toBeGreaterThan(0);

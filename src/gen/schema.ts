@@ -55,6 +55,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search items by text across the projects the caller can see
+         * @description Matches every word of q as a word prefix in the item's title or body,
+         *     ignoring case and accents. No stemming is applied, so results are the
+         *     same in every language. A q that is an item reference (<project key>-<number>)
+         *     returns that item first. Results are ordered by relevance, then by
+         *     updated_at, newest first. Only items the caller may see are searched.
+         */
+        get: operations["searchItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{itemId}": {
         parameters: {
             query?: never;
@@ -132,7 +156,19 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit one named mutation (all writes go through here) */
+        /**
+         * Submit one named mutation (all writes go through here)
+         * @description Applied, proposed and conflicting mutations answer 200 with a
+         *     MutationResult. Rejections answer with a problem document carrying the
+         *     reason_key: 400 for mutation.unknown, mutation.version_unsupported,
+         *     mutation.args_invalid (detail is a JSON pointer to the failing field),
+         *     mutation.id_conflict and project.archived; 403 for
+         *     permission.scope_missing, permission.denied and the mutation's own
+         *     permission reasons; 404 for <kind>.not_found; 422 for the mutation's
+         *     other validation reasons. Resending a mutation returns the same result
+         *     or problem. On the sync socket the same rejection is a result with
+         *     status rejected.
+         */
         post: operations["submitMutation"];
         delete?: never;
         options?: never;
@@ -183,7 +219,9 @@ export interface paths {
         };
         /**
          * Open the sync WebSocket stream
-         * @description WebSocket upgrade. Ordered events, presence, and mutation submission.
+         * @description WebSocket upgrade with subprotocol meadowboard.sync.v1. Frames are
+         *     SyncServerMessage (server to client) and SyncClientMessage (client to
+         *     server). See specs/sync/stream.md.
          */
         get: operations["syncStream"];
         put?: never;
@@ -396,6 +434,12 @@ export interface components {
             /** Format: uuid */
             parent_item_id: string | null;
             label_ids: string[];
+            /** @description Values of app-defined custom fields, by app id, then field key. Empty when there are none. Set with setCustomFieldValue. */
+            custom_fields: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["CustomFieldValue"];
+                };
+            };
             /** @description Position within the project, compared as a byte string. Computed by the server; see moveItem. */
             rank: string;
             confidential: boolean;
@@ -409,11 +453,13 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @description A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. */
+        CustomFieldValue: string | number | boolean | null;
         /**
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -543,6 +589,20 @@ export interface components {
              * @description A label of the item's project.
              */
             label_id: string;
+        };
+        /** @description Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md. */
+        SetCustomFieldValueArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /** @description The manifest id of the app that defines the field, e.g. `com.example.files`. */
+            app: string;
+            /** @description The field key from the app's manifest. */
+            key: string;
+            /** @description The new value, matching the field's type in the app manifest, or null to clear it. string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field's option values. */
+            value: string | number | boolean | null;
         };
         /** @description Link two items. See specs/mutations/linkItems.md. */
         LinkItemsArgs: {
@@ -1101,6 +1161,19 @@ export interface components {
              */
             name: "removeLabel";
         };
+        SetCustomFieldValueMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "setCustomFieldValue";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["SetCustomFieldValueArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "setCustomFieldValue";
+        };
         LinkItemsMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "linkItems";
@@ -1597,13 +1670,13 @@ export interface components {
         /** @description A mutation held in a proposal. `args` must match the args schema of the named mutation. */
         ProposedMutation: {
             /** @enum {string} */
-            name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
+            name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
             version: number;
             args: Record<string, never>;
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -1636,7 +1709,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             project_id: string;
-            /** @description Message key of a default status; null when the status has a custom name. */
+            /** @description Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue. */
             name_key: string | null;
             /** @description Custom name; null for a default status shown through name_key. */
             name: string | null;
@@ -1873,7 +1946,7 @@ export interface components {
         };
         /** @description Payload of `item.updated`. */
         ItemUpdatedPayload: {
-            /** @description Only the fields that changed. label_ids records the set change instead of before and after. */
+            /** @description Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key. */
             changes: {
                 title?: {
                     from: string;
@@ -1928,6 +2001,15 @@ export interface components {
                 label_ids?: {
                     added?: string[];
                     removed?: string[];
+                };
+                /** @description Changed custom field values by app id, then field key. A missing value is null. */
+                custom_fields?: {
+                    [key: string]: {
+                        [key: string]: {
+                            from: components["schemas"]["CustomFieldValue"];
+                            to: components["schemas"]["CustomFieldValue"];
+                        };
+                    };
                 };
             };
             /** @description The item version after this change. */
@@ -2390,6 +2472,67 @@ export interface components {
             /** @description card, list */
             children?: components["schemas"]["AppUiNode"][];
         };
+        /** @description Ephemeral presence of another viewer on an item. See specs/sync/stream.md. */
+        Presence: {
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: uuid */
+            item_id: string;
+            /** @enum {string} */
+            state: "viewing" | "editing" | "idle";
+            field?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /** @description A frame the server sends on the sync stream. Clients ignore unknown types. */
+        SyncServerMessage: {
+            /** @enum {string} */
+            type: "ready";
+            /** Format: int64 */
+            head_seq: number;
+            heartbeat_seconds: number;
+        } | {
+            /** @enum {string} */
+            type: "event";
+            event: components["schemas"]["Event"];
+        } | {
+            /** @enum {string} */
+            type: "result";
+            /** Format: uuid */
+            client_mutation_id: string;
+            result: components["schemas"]["MutationResult"];
+        } | {
+            /** @enum {string} */
+            type: "presence";
+            presence: components["schemas"]["Presence"];
+        } | {
+            /** @enum {string} */
+            type: "pong";
+            nonce: string;
+        } | {
+            /** @enum {string} */
+            type: "error";
+            reason_key: string;
+            detail?: string;
+        };
+        /** @description A frame the client sends on the sync stream. The server ignores unknown types. */
+        SyncClientMessage: {
+            /** @enum {string} */
+            type: "mutation";
+            mutation: components["schemas"]["Mutation"];
+        } | {
+            /** @enum {string} */
+            type: "presence";
+            /** Format: uuid */
+            item_id: string;
+            /** @enum {string} */
+            state: "viewing" | "editing" | "idle";
+            field?: string | null;
+        } | {
+            /** @enum {string} */
+            type: "ping";
+            nonce: string;
+        };
         WebhookSecret: {
             /** @description whsec_ followed by 32 random bytes in standard base64. Shown once. */
             secret: string;
@@ -2467,6 +2610,18 @@ export interface components {
         };
         /** @description Items, ordered by rank */
         ItemList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    items: components["schemas"]["Item"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
+        /** @description Items ordered by relevance */
+        ItemSearchResults: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2604,6 +2759,29 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    searchItems: {
+        parameters: {
+            query: {
+                /** @description Search text */
+                q: string;
+                /** @description Project id; omit to search every project the caller can see */
+                project?: string;
+                status_category?: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ItemSearchResults"];
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     getItem: {
         parameters: {
             query?: never;
@@ -2689,7 +2867,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Result */
+            /** @description Applied, proposed or conflict */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2700,6 +2878,8 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     syncSnapshot: {
@@ -2748,7 +2928,10 @@ export interface operations {
     };
     syncStream: {
         parameters: {
-            query?: never;
+            query: {
+                after: number;
+                scope: string[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2757,6 +2940,15 @@ export interface operations {
         responses: {
             /** @description Switching protocols */
             101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            /** @description Cursor too old; re-bootstrap from a snapshot */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

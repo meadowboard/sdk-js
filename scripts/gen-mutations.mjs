@@ -37,12 +37,13 @@ const entries = union.map(({ $ref }) => {
     events: ext.events ?? [],
     commutative: ext.commutative === true,
     risk: ext.risk,
+    reasons: Object.fromEntries(Object.entries(ext.reasons ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
   };
 });
 
 const lines = entries.map(
   (e) =>
-    `  ${e.name}: { version: ${e.version}, scopes: ${JSON.stringify(e.scopes)}, events: ${JSON.stringify(e.events)}, commutative: ${e.commutative}, risk: "${e.risk}" },`,
+    `  ${e.name}: { version: ${e.version}, scopes: ${JSON.stringify(e.scopes)}, events: ${JSON.stringify(e.events)}, commutative: ${e.commutative}, risk: "${e.risk}", reasons: ${JSON.stringify(e.reasons)} },`,
 );
 
 writeFileSync(

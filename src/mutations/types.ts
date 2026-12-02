@@ -26,4 +26,6 @@ export interface MutationInfo {
    * mutations applied and high-risk ones turned into proposals.
    */
   readonly risk: "low" | "high";
+  /** Each reason_key the mutation can fail with, mapped to its HTTP status. */
+  readonly reasons: Readonly<Record<string, number>>;
 }
