@@ -7,3 +7,5 @@ export type { components, operations, paths } from "./gen/schema.js";
 import type { components } from "./gen/schema.js";
 /** Schemas from the pinned OpenAPI document, e.g. `Schemas["Item"]`. */
 export type Schemas = components["schemas"];
+export { CursorTooOldError, EventFeed } from "./events/feed.js";
+export type { Event, FeedOptions } from "./events/feed.js";
