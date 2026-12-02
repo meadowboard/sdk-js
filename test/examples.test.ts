@@ -20,13 +20,13 @@ const item = (number: number, title: string) => ({
   version: 1,
 });
 
-const event = (seq: number, type: string, name: string) => ({
+const event = (seq: number, type: string, kind: "human" | "agent" | "app") => ({
   seq,
   id: "0193c9e2-0000-7000-8000-000000000001",
   type,
   schema_version: 1,
   occurred_at: "2026-12-02T17:50:00Z",
-  actor: { id: "0193c9e2-0000-7000-8000-000000000002", kind: "agent", display_name: name },
+  actor: { id: "0193c9e2-0000-7000-8000-000000000002", kind },
   subject: { kind: "item" },
   payload: {},
 });
@@ -57,14 +57,14 @@ describe("examples", () => {
       fetch: async (req) => {
         const after = new URL(req.url).searchParams.get("after")!;
         afters.push(after);
-        return json({ events: after === "4" ? [event(5, "item.created", "triage-bot"), event(6, "item.updated", "Ada")] : [] });
+        return json({ events: after === "4" ? [event(5, "item.created", "agent"), event(6, "item.updated", "human")] : [] });
       },
     });
     const lines: string[] = [];
     const signal = AbortSignal.timeout(100);
     await expect(followEvents(mb, cursorFile, (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
 
-    expect(lines).toEqual(["5\titem.created\ttriage-bot", "6\titem.updated\tAda"]);
+    expect(lines).toEqual(["5\titem.created\tagent", "6\titem.updated\thuman"]);
     expect(afters.slice(0, 2)).toEqual(["4", "6"]);
     expect((await readFile(cursorFile, "utf8")).trim()).toBe("6");
   });

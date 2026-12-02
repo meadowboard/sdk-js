@@ -8,7 +8,7 @@ function event(seq: number) {
     type: "item.updated",
     schema_version: 1,
     occurred_at: "2026-12-02T17:50:00Z",
-    actor: { id: "0193c9e2-0000-7000-8000-000000000002", kind: "agent", display_name: "bot" },
+    actor: { id: "0193c9e2-0000-7000-8000-000000000002", kind: "agent" },
     subject: { kind: "item" },
     payload: {},
   };

@@ -26,7 +26,7 @@ const mb = createClient({
 });
 
 try {
-  const item = unwrap(await mb.GET("/items/{itemId}", { params: { path: { itemId } } }));
+  const { item } = unwrap(await mb.GET("/items/{itemId}", { params: { path: { itemId } } }));
   console.log(item.title);
 } catch (e) {
   if (e instanceof MeadowboardProblem && e.reasonKey === "item.not_found") {

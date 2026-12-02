@@ -28,13 +28,13 @@ const json = (body: unknown, status = 200, type = "application/json") =>
 
 describe("createClient", () => {
   it("sends the token and user agent and decodes the response", async () => {
-    const { requests, fetch } = recorder(() => json(item));
+    const { requests, fetch } = recorder(() => json({ item, links: [], attachments: [] }));
     const mb = createClient({ baseUrl: BASE, token: "secret-token", userAgent: "test-agent/1.0", fetch });
 
     const got = unwrap(await mb.GET("/items/{itemId}", { params: { path: { itemId: ITEM_ID } } }));
 
-    expect(got.title).toBe("Fix login");
-    expect(got.version).toBe(41);
+    expect(got.item.title).toBe("Fix login");
+    expect(got.item.version).toBe(41);
     expect(requests).toHaveLength(1);
     expect(requests[0]!.url).toBe(`${BASE}/items/${ITEM_ID}`);
     expect(requests[0]!.headers.get("Authorization")).toBe("Bearer secret-token");

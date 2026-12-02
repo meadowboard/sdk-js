@@ -12,7 +12,7 @@ export async function run(mb: Client, projectId: string, write: (line: string) =
         params: { path: { projectId }, query: cursor ? { cursor } : {} },
       }),
     );
-    for (const item of page.items ?? []) write(`#${item.number}\t${item.title}`);
+    for (const item of page.items) write(`#${item.number}\t${item.title}`);
     cursor = page.next_cursor ?? undefined;
   } while (cursor);
 }
