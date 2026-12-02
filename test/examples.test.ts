@@ -1,0 +1,91 @@
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { createClient } from "../src/index.js";
+import { run as agentAuth } from "../examples/agent-auth.js";
+import { run as followEvents } from "../examples/follow-events.js";
+import { run as listItems } from "../examples/list-items.js";
+
+const BASE = "https://example.test/v1";
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+const item = (number: number, title: string) => ({
+  id: `0193c9e2-0000-7000-8000-00000000001${number}`,
+  project_id: "0193c9e2-0000-7000-8000-000000000002",
+  number,
+  title,
+  status_id: "0193c9e2-0000-7000-8000-000000000003",
+  version: 1,
+});
+
+const event = (seq: number, type: string, name: string) => ({
+  seq,
+  id: "0193c9e2-0000-7000-8000-000000000001",
+  type,
+  schema_version: 1,
+  occurred_at: "2026-12-02T17:50:00Z",
+  actor: { id: "0193c9e2-0000-7000-8000-000000000002", kind: "agent", display_name: name },
+  subject: { kind: "item" },
+  payload: {},
+});
+
+describe("examples", () => {
+  it("list-items follows next_cursor", async () => {
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const cursor = new URL(req.url).searchParams.get("cursor");
+        return cursor === "p2"
+          ? json({ items: [item(2, "Second")], next_cursor: null })
+          : json({ items: [item(1, "First")], next_cursor: "p2" });
+      },
+    });
+    const lines: string[] = [];
+    await listItems(mb, "0193c9e2-0000-7000-8000-000000000002", (l) => lines.push(l));
+    expect(lines).toEqual(["#1\tFirst", "#2\tSecond"]);
+  });
+
+  it("follow-events resumes from and saves the cursor", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mb-"));
+    const cursorFile = join(dir, "cursor");
+    await writeFile(cursorFile, "4\n");
+    const afters: string[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const after = new URL(req.url).searchParams.get("after")!;
+        afters.push(after);
+        return json({ events: after === "4" ? [event(5, "item.created", "triage-bot"), event(6, "item.updated", "Ada")] : [] });
+      },
+    });
+    const lines: string[] = [];
+    const signal = AbortSignal.timeout(100);
+    await expect(followEvents(mb, cursorFile, (l) => lines.push(l), { signal, pollIntervalMs: 5 })).rejects.toThrow();
+
+    expect(lines).toEqual(["5\titem.created\ttriage-bot", "6\titem.updated\tAda"]);
+    expect(afters.slice(0, 2)).toEqual(["4", "6"]);
+    expect((await readFile(cursorFile, "utf8")).trim()).toBe("6");
+  });
+
+  it("agent-auth gets a token and calls /me", async () => {
+    const fetch = async (req: Request) => {
+      if (req.url.endsWith("/oauth/token")) {
+        return req.headers.get("Authorization") === `Basic ${btoa("agent-1:s3cret")}`
+          ? json({ access_token: "at-1", expires_in: 3600 })
+          : json({ error: "invalid_client" }, 401);
+      }
+      return req.headers.get("Authorization") === "Bearer at-1"
+        ? json({ kind: "agent", display_name: "triage-bot" })
+        : json({ title: "Unauthorized" }, 401);
+    };
+    expect(await agentAuth({ baseUrl: BASE, clientId: "agent-1", clientSecret: "s3cret", fetch })).toEqual({
+      kind: "agent",
+      display_name: "triage-bot",
+    });
+    await expect(agentAuth({ baseUrl: BASE, clientId: "agent-1", clientSecret: "wrong", fetch })).rejects.toThrow(
+      "invalid_client",
+    );
+  });
+});

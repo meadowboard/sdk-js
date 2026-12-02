@@ -35,7 +35,7 @@ try {
 }
 ```
 
-Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`.
+Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
 
 ## How the client is generated
 
