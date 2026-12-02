@@ -1,5 +1,5 @@
 import type { Client } from "../client.js";
-import { MeadowboardProblem, unwrap } from "../errors.js";
+import { MeadowboardProblem, retryDelay, unwrap } from "../errors.js";
 import type { components } from "../gen/schema.js";
 import type { Evidence } from "./types.js";
 import { uuidv7 } from "./uuidv7.js";
@@ -91,7 +91,7 @@ export async function submitMutation(
     if (attempt >= maxAttempts) {
       throw new Error(`mutations: ${request.name} failed after ${attempt} attempts`, { cause: lastError });
     }
-    await sleep(backoff, options.signal);
+    await sleep(retryDelay(lastError, backoff, maxBackoff), options.signal);
     backoff = Math.min(backoff * 2, maxBackoff);
   }
 }
