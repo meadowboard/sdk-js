@@ -28,7 +28,8 @@
     "check-generated": "pnpm run generate && git diff --exit-code -- src/gen src/mutations/catalog.gen.ts src/events/payloads.gen.ts test/fixtures && git status --porcelain -- src/gen src/mutations/catalog.gen.ts src/events/payloads.gen.ts test/fixtures | (! grep .)",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "docs": "typedoc"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0"
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@types/node": "^24.19.4",
     "openapi-typescript": "^7.13.0",
+    "typedoc": "0.28.20",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
