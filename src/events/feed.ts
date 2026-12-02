@@ -1,5 +1,5 @@
 import type { Client } from "../client.js";
-import { MeadowboardProblem, unwrap } from "../errors.js";
+import { MeadowboardProblem, retryDelay, unwrap } from "../errors.js";
 import type { components } from "../gen/schema.js";
 
 /** One entry of the event feed. */
@@ -79,7 +79,7 @@ export class EventFeed implements AsyncIterable<Event> {
         page = await this.#fetch();
       } catch (e) {
         if (!isTransient(e) || this.#signal?.aborted) throw e;
-        await sleep(backoff, this.#signal);
+        await sleep(retryDelay(e, backoff, this.#maxBackoffMs), this.#signal);
         backoff = Math.min(backoff * 2, this.#maxBackoffMs);
         continue;
       }

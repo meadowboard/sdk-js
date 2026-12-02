@@ -15,8 +15,14 @@ export class MeadowboardProblem extends Error {
   readonly title?: string;
   readonly detail?: string;
   readonly reasonKey?: string;
+  /**
+   * How long the server asked the client to wait before retrying, in ms,
+   * from the `Retry-After` header of a 429 or 503 response. Undefined when
+   * the server sent none or an invalid one.
+   */
+  readonly retryAfterMs?: number;
 
-  constructor(status: number, problem: ProblemDetails = {}) {
+  constructor(status: number, problem: ProblemDetails = {}, options: { retryAfterMs?: number } = {}) {
     const title = problem.title || `HTTP ${status}`;
     let message = `meadowboard: ${status} ${title}`;
     if (problem.reason_key) message += ` (${problem.reason_key})`;
@@ -29,6 +35,7 @@ export class MeadowboardProblem extends Error {
     this.title = problem.title;
     this.detail = problem.detail;
     this.reasonKey = problem.reason_key;
+    if (options.retryAfterMs !== undefined) this.retryAfterMs = options.retryAfterMs;
   }
 }
 
@@ -48,7 +55,47 @@ export function unwrap<T>(result: FetchResult<T>): T {
   if (response.ok) {
     return result.data as T;
   }
-  throw new MeadowboardProblem(response.status, toProblem(result.error));
+  const retryAfterMs =
+    response.status === 429 || response.status === 503
+      ? parseRetryAfter(response.headers.get("Retry-After"), Date.now())
+      : undefined;
+  throw new MeadowboardProblem(response.status, toProblem(result.error), retryAfterMs === undefined ? {} : { retryAfterMs });
+}
+
+const maxRetryAfterMs = 24 * 60 * 60 * 1000;
+
+/**
+ * Parses a `Retry-After` value (delay-seconds or an HTTP date, RFC 9110
+ * section 10.2.3) into milliseconds, capped at one day. Returns undefined
+ * for a missing, invalid, zero or past value.
+ *
+ * @internal Exported for tests.
+ */
+export function parseRetryAfter(value: string | null, now: number): number | undefined {
+  if (value === null) return undefined;
+  const v = value.trim();
+  let ms: number;
+  if (/^\d+$/.test(v)) {
+    ms = Number(v) * 1000;
+  } else {
+    const at = Date.parse(v);
+    if (Number.isNaN(at)) return undefined;
+    ms = at - now;
+  }
+  if (!(ms > 0)) return undefined;
+  return Math.min(ms, maxRetryAfterMs);
+}
+
+/**
+ * Returns how long to wait before retrying after `error`: the longer of
+ * `backoffMs` and the server's `Retry-After`, capped at `limitMs`.
+ */
+export function retryDelay(error: unknown, backoffMs: number, limitMs: number): number {
+  let ms = backoffMs;
+  if (error instanceof MeadowboardProblem && error.retryAfterMs !== undefined) {
+    ms = Math.max(ms, error.retryAfterMs);
+  }
+  return Math.min(ms, limitMs);
 }
 
 function toProblem(error: unknown): ProblemDetails {
