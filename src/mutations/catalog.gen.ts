@@ -23,7 +23,7 @@ export const mutationCatalog = {
   grantItemAccess: { version: 1, scopes: ["items:write","confidential:read"], events: ["item.access_granted"], commutative: true, risk: "high", reasons: {"actor.not_found":404,"item.confidential_not_allowed":403,"item.not_found":404} },
   revokeItemAccess: { version: 1, scopes: ["items:write","confidential:read"], events: ["item.access_revoked","access.revoked"], commutative: true, risk: "high", reasons: {"item.confidential_not_allowed":403,"item.not_found":404} },
   createProject: { version: 1, scopes: ["projects:write"], events: ["project.created"], commutative: false, risk: "high", reasons: {"project.key_taken":422} },
-  updateProject: { version: 1, scopes: ["projects:write"], events: ["project.updated"], commutative: false, risk: "high", reasons: {"project.not_found":404} },
+  updateProject: { version: 1, scopes: ["projects:write"], events: ["project.updated","project.member_added"], commutative: false, risk: "high", reasons: {"project.not_found":404} },
   archiveProject: { version: 1, scopes: ["projects:write"], events: ["project.archived"], commutative: true, risk: "high", reasons: {"project.not_found":404} },
   unarchiveProject: { version: 1, scopes: ["projects:write"], events: ["project.unarchived"], commutative: true, risk: "high", reasons: {"project.not_found":404} },
   addProjectMember: { version: 1, scopes: ["projects:write"], events: ["project.member_added"], commutative: true, risk: "high", reasons: {"actor.not_found":404,"project.not_found":404} },

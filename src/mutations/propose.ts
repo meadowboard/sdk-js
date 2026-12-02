@@ -51,9 +51,7 @@ export function propose<N extends ProposableMutationName>(
       mutation: {
         name,
         version: mutationCatalog[name].version,
-        // The spec types the held args as a plain object; MutationArgs<N>
-        // has already checked them.
-        args: args as unknown as Record<string, never>,
+        args,
         ...(baseItemVersion !== undefined ? { base: { item_version: baseItemVersion } } : {}),
       },
       ...(rationale !== undefined ? { rationale_md: rationale } : {}),
