@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createClient, MeadowboardProblem, submitMutation, uuidv7 } from "../src/index.js";
+import { createClient, MeadowboardProblem, mutate, mutationCatalog, submitMutation, uuidv7 } from "../src/index.js";
 
 const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -41,7 +41,7 @@ describe("submitMutation", () => {
       version: 1,
       args: { item_id: "i1", status_id: "s1" },
       baseItemVersion: 41,
-      evidence: { pr: "https://example.test/pr/1" },
+      evidence: { links: [{ url: "https://example.test/pr/1" }] },
     });
     expect(result).toEqual({ status: "applied", seq: 42 });
     expect(bodies[0]).toMatchObject({
@@ -49,7 +49,7 @@ describe("submitMutation", () => {
       version: 1,
       args: { item_id: "i1", status_id: "s1" },
       base: { item_version: 41 },
-      evidence: { pr: "https://example.test/pr/1" },
+      evidence: { links: [{ url: "https://example.test/pr/1" }] },
     });
     expect(bodies[0]!.client_mutation_id).toMatch(UUIDV7);
   });
@@ -95,5 +95,56 @@ describe("submitMutation", () => {
   it("validates the request", async () => {
     const { mb } = server([], {});
     await expect(submitMutation(mb, { name: "", version: 1 })).rejects.toThrow(TypeError);
+  });
+});
+
+describe("mutate", () => {
+  const itemId = "0193c9e2-0000-7000-8000-000000000001";
+  const cycleId = "0193c9e2-0000-7000-8000-000000000002";
+
+  it("sends the latest version with typed args and options", async () => {
+    const { mb, bodies } = server([], { status: "applied" });
+    await mutate(mb, "setStatus", { item_id: itemId, status_id: cycleId }, {
+      baseItemVersion: 3,
+      clientMutationId: "0193c9e2-0000-7000-8000-0000000000aa",
+    });
+    expect(bodies[0]).toMatchObject({
+      name: "setStatus",
+      version: mutationCatalog.setStatus.version,
+      args: { item_id: itemId, status_id: cycleId },
+      base: { item_version: 3 },
+      client_mutation_id: "0193c9e2-0000-7000-8000-0000000000aa",
+    });
+  });
+
+  it("omits unset nullable fields and sends explicit nulls", async () => {
+    const { mb, bodies } = server([], { status: "applied" });
+    await mutate(mb, "updateItemFields", { item_id: itemId, fields: { title: "Renamed" } });
+    await mutate(mb, "updateItemFields", { item_id: itemId, fields: { cycle_id: null } });
+    expect(bodies[0]!.args).toEqual({ item_id: itemId, fields: { title: "Renamed" } });
+    expect(bodies[1]!.args).toEqual({ item_id: itemId, fields: { cycle_id: null } });
+  });
+
+  it("type-checks args against the mutation", () => {
+    // Compile-time only: `pnpm typecheck` fails if these stop being errors.
+    const check = (mb: ReturnType<typeof server>["mb"]) => {
+      // @ts-expect-error status_id is required
+      void mutate(mb, "setStatus", { item_id: itemId });
+      // @ts-expect-error unknown mutation name
+      void mutate(mb, "notAMutation", {});
+    };
+    expect(typeof check).toBe("function");
+  });
+});
+
+describe("mutationCatalog", () => {
+  it("lists scopes and events for every mutation", () => {
+    expect(mutationCatalog.setConfidential.scopes).toContain("confidential:read");
+    expect(mutationCatalog.addLabel.commutative).toBe(true);
+    for (const [name, info] of Object.entries(mutationCatalog)) {
+      expect(info.version, name).toBeGreaterThan(0);
+      expect(info.scopes.length, name).toBeGreaterThan(0);
+      expect(info.events.length, name).toBeGreaterThan(0);
+    }
   });
 });

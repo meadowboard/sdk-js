@@ -1,6 +1,7 @@
 import type { Client } from "../client.js";
 import { MeadowboardProblem, unwrap } from "../errors.js";
 import type { components } from "../gen/schema.js";
+import type { Evidence } from "./types.js";
 import { uuidv7 } from "./uuidv7.js";
 
 /**
@@ -19,7 +20,7 @@ export interface MutationRequest {
   /** The item version the change is based on, used to detect conflicting edits. */
   baseItemVersion?: number;
   /** Supporting evidence, e.g. commits, PRs or test results. */
-  evidence?: Record<string, unknown>;
+  evidence?: Evidence;
   /**
    * Identifies the mutation for idempotency. Generated (UUIDv7) when omitted.
    * Set it yourself to make retries across restarts idempotent too.
@@ -47,6 +48,7 @@ export interface SubmitOptions {
  *
  * ```ts
  * const result = await submitMutation(mb, { name: "setStatus", version: 1, args: { item_id, status_id } });
+ * // or, with args type-checked: await mutate(mb, "setStatus", { item_id, status_id });
  * if (result.status === "conflict") console.log(result.current);
  * ```
  */
@@ -58,8 +60,8 @@ export async function submitMutation(
   if (!request.name || !(request.version > 0)) {
     throw new TypeError("mutations: name and a positive version are required");
   }
-  // The OpenAPI document types args and evidence as plain objects, which
-  // openapi-typescript renders as Record<string, never>.
+  // Mutation is a union keyed by name; the envelope fields are the same for
+  // every member, so build it once and let the server validate the args.
   type Body = components["schemas"]["Mutation"];
   const body = {
     client_mutation_id: request.clientMutationId ?? uuidv7(),

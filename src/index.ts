@@ -41,3 +41,7 @@ export type {
   WebhookVerifier,
   WebhookVerifierOptions,
 } from "./webhooks/index.js";
+export { mutate } from "./mutations/mutate.js";
+export type { MutateOptions } from "./mutations/mutate.js";
+export { mutationCatalog } from "./mutations/catalog.gen.js";
+export type { Evidence, MutationArgs, MutationInfo, MutationName } from "./mutations/types.js";
