@@ -2195,7 +2195,7 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** @description Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it. */
+        /** @description Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it, or the proposer was disabled, in which case `superseded_by_proposal_id` is null. */
         ProposalSupersededPayload: {
             /** Format: uuid */
             superseded_by_proposal_id?: string | null;

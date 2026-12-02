@@ -28,7 +28,7 @@ export const mutationCatalog = {
   unarchiveProject: { version: 1, scopes: ["projects:write"], events: ["project.unarchived"], commutative: true, risk: "high", reasons: {"project.not_found":404} },
   addProjectMember: { version: 1, scopes: ["projects:write"], events: ["project.member_added"], commutative: true, risk: "high", reasons: {"actor.not_found":404,"project.not_found":404} },
   removeProjectMember: { version: 1, scopes: ["projects:write"], events: ["project.member_removed","access.revoked"], commutative: true, risk: "high", reasons: {"project.last_member":422,"project.not_found":404} },
-  createStatus: { version: 1, scopes: ["projects:write"], events: ["status.created"], commutative: false, risk: "high", reasons: {"project.archived":400,"project.not_found":404,"status.anchor_not_found":422,"status.name_taken":422} },
+  createStatus: { version: 1, scopes: ["projects:write"], events: ["status.created","status.updated"], commutative: false, risk: "high", reasons: {"project.archived":400,"project.not_found":404,"status.anchor_not_found":422,"status.name_taken":422} },
   updateStatus: { version: 1, scopes: ["projects:write"], events: ["status.updated"], commutative: false, risk: "high", reasons: {"status.anchor_not_found":422,"status.last_in_category":422,"status.name_taken":422,"status.not_found":404} },
   deleteStatus: { version: 1, scopes: ["projects:write"], events: ["status.deleted","item.updated"], commutative: false, risk: "high", reasons: {"status.last_in_category":422,"status.not_found":404,"status.not_in_project":422} },
   createLabel: { version: 1, scopes: ["projects:write"], events: ["label.created"], commutative: false, risk: "high", reasons: {"label.name_taken":422,"project.archived":400,"project.not_found":404} },
@@ -42,6 +42,6 @@ export const mutationCatalog = {
   rejectProposal: { version: 1, scopes: ["items:write"], events: ["proposal.rejected"], commutative: false, risk: "high", reasons: {"proposal.not_found":404,"proposal.not_open":422,"proposal.reviewer_not_human":403} },
   createAgent: { version: 1, scopes: [], events: ["actor.created"], commutative: false, risk: "high", reasons: {"agent.grant_not_allowed":403,"agent.owner_not_human":422} },
   updateAgent: { version: 1, scopes: [], events: ["agent.updated","token.revoked"], commutative: false, risk: "high", reasons: {"agent.grant_not_allowed":403,"agent.not_allowed":403,"agent.not_found":404,"agent.owner_not_human":422} },
-  disableAgent: { version: 1, scopes: [], events: ["actor.disabled","token.revoked"], commutative: true, risk: "high", reasons: {"agent.not_allowed":403,"agent.not_found":404} },
+  disableAgent: { version: 1, scopes: [], events: ["actor.disabled","token.revoked","proposal.superseded"], commutative: true, risk: "high", reasons: {"agent.not_allowed":403,"agent.not_found":404} },
   enableAgent: { version: 1, scopes: [], events: ["actor.enabled"], commutative: true, risk: "high", reasons: {"agent.not_allowed":403,"agent.not_found":404} },
 } as const satisfies Record<MutationName, MutationInfo>;
