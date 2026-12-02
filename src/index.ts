@@ -45,3 +45,5 @@ export { mutate } from "./mutations/mutate.js";
 export type { MutateOptions } from "./mutations/mutate.js";
 export { mutationCatalog } from "./mutations/catalog.gen.js";
 export type { Evidence, MutationArgs, MutationInfo, MutationName } from "./mutations/types.js";
+export { eventTypes, isKnownEvent } from "./events/typed.js";
+export type { EventPayloads, KnownEventType, TypedEvent } from "./events/typed.js";
