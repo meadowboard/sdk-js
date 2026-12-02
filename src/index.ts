@@ -7,3 +7,20 @@ export type { components, operations, paths } from "./gen/schema.js";
 import type { components } from "./gen/schema.js";
 /** Schemas from the pinned OpenAPI document, e.g. `Schemas["Item"]`. */
 export type Schemas = components["schemas"];
+export {
+  authorizationUrl,
+  clientCredentials,
+  createPkce,
+  exchangeCode,
+  oauthEndpoints,
+  OAuthError,
+  refreshingToken,
+} from "./oauth/index.js";
+export type {
+  AuthorizationUrlOptions,
+  ClientCredentialsOptions,
+  ExchangeCodeOptions,
+  Pkce,
+  RefreshingTokenOptions,
+  TokenSet,
+} from "./oauth/index.js";
