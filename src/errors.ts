@@ -59,7 +59,10 @@ export function unwrap<T>(result: FetchResult<T>): T {
     response.status === 429 || response.status === 503
       ? parseRetryAfter(response.headers.get("Retry-After"), Date.now())
       : undefined;
-  throw new MeadowboardProblem(response.status, toProblem(result.error), retryAfterMs === undefined ? {} : { retryAfterMs });
+  // Only read the body as a problem when the server says it is JSON, so an
+  // HTML or text error page from a proxy never fills in problem fields.
+  const problem = isJSON(response.headers.get("Content-Type")) ? toProblem(result.error) : {};
+  throw new MeadowboardProblem(response.status, problem, retryAfterMs === undefined ? {} : { retryAfterMs });
 }
 
 const maxRetryAfterMs = 24 * 60 * 60 * 1000;
@@ -96,6 +99,11 @@ export function retryDelay(error: unknown, backoffMs: number, limitMs: number): 
     ms = Math.max(ms, error.retryAfterMs);
   }
   return Math.min(ms, limitMs);
+}
+
+function isJSON(contentType: string | null): boolean {
+  const type = contentType?.split(";")[0]?.trim().toLowerCase();
+  return type === "application/problem+json" || type === "application/json";
 }
 
 function toProblem(error: unknown): ProblemDetails {
