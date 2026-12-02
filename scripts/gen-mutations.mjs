@@ -26,6 +26,7 @@ const entries = union.map(({ $ref }) => {
   if (!ext || !props) throw new Error(`${schemaName}: missing x-meadowboard-mutation or properties`);
   if (props.name?.enum?.length !== 1) throw new Error(`${schemaName}: name must be a single-value enum`);
   const versions = props.version?.enum ?? [];
+  if (ext.risk !== "low" && ext.risk !== "high") throw new Error(`${schemaName}: risk must be low or high`);
   if (versions.length === 0 || !versions.every(Number.isInteger)) {
     throw new Error(`${schemaName}: version must be an integer enum`);
   }
@@ -35,12 +36,13 @@ const entries = union.map(({ $ref }) => {
     scopes: ext.scopes ?? [],
     events: ext.events ?? [],
     commutative: ext.commutative === true,
+    risk: ext.risk,
   };
 });
 
 const lines = entries.map(
   (e) =>
-    `  ${e.name}: { version: ${e.version}, scopes: ${JSON.stringify(e.scopes)}, events: ${JSON.stringify(e.events)}, commutative: ${e.commutative} },`,
+    `  ${e.name}: { version: ${e.version}, scopes: ${JSON.stringify(e.scopes)}, events: ${JSON.stringify(e.events)}, commutative: ${e.commutative}, risk: "${e.risk}" },`,
 );
 
 writeFileSync(
