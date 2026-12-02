@@ -26,3 +26,6 @@ export type {
   RefreshingTokenOptions,
   TokenSet,
 } from "./oauth/index.js";
+export { submitMutation } from "./mutations/submit.js";
+export type { MutationRequest, MutationResult, SubmitOptions } from "./mutations/submit.js";
+export { uuidv7 } from "./mutations/uuidv7.js";
