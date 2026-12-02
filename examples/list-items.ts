@@ -2,19 +2,18 @@
 //
 //   MEADOWBOARD_URL=... MEADOWBOARD_TOKEN=... node examples/list-items.ts <project-id>
 import { fileURLToPath } from "node:url";
-import { createClient, unwrap, type Client } from "@meadowboard/sdk";
+import { createClient, paginate, unwrap, type Client } from "@meadowboard/sdk";
 
 export async function run(mb: Client, projectId: string, write: (line: string) => void): Promise<void> {
-  let cursor: string | undefined;
-  do {
+  const items = paginate(async (cursor) => {
     const page = unwrap(
       await mb.GET("/projects/{projectId}/items", {
         params: { path: { projectId }, query: cursor ? { cursor } : {} },
       }),
     );
-    for (const item of page.items) write(`#${item.number}\t${item.title}`);
-    cursor = page.next_cursor ?? undefined;
-  } while (cursor);
+    return { items: page.items, nextCursor: page.next_cursor };
+  });
+  for await (const item of items) write(`#${item.number}\t${item.title}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
