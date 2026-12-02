@@ -1699,7 +1699,9 @@ export interface components {
             client_mutation_id: string;
             name: components["schemas"]["MutationName"];
             version: number;
-            args: Record<string, never>;
+            args: {
+                [key: string]: unknown;
+            };
             base?: components["schemas"]["MutationBase"];
             evidence?: components["schemas"]["Evidence"];
             /**
@@ -1746,7 +1748,9 @@ export interface components {
             /** @enum {string} */
             name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
             version: number;
-            args: Record<string, never>;
+            args: {
+                [key: string]: unknown;
+            };
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
@@ -1761,7 +1765,9 @@ export interface components {
             /** @description Localisable reason */
             reason_key?: string;
             /** @description Current field values on conflict */
-            current?: Record<string, never>;
+            current?: {
+                [key: string]: unknown;
+            };
         };
         Project: {
             /** Format: uuid */
@@ -2185,7 +2191,9 @@ export interface components {
         /** @description Payload of `proposal.conflict`. */
         ProposalConflictPayload: {
             /** @description Current values of the conflicting fields. */
-            current: Record<string, never>;
+            current: {
+                [key: string]: unknown;
+            };
         };
         /** @description Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it. */
         ProposalSupersededPayload: {
@@ -2482,7 +2490,9 @@ export interface components {
                 name: string;
                 description_key: components["schemas"]["AppMessageKey"];
                 /** @description JSON Schema 2020-12 for the arguments; must have type object */
-                input_schema: Record<string, never>;
+                input_schema: {
+                    [key: string]: unknown;
+                };
                 endpoint: components["schemas"]["AppUrl"];
             }[];
             ui?: {
