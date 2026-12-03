@@ -1,6 +1,7 @@
 import type { components } from "../gen/schema.js";
 
-type Schemas = components["schemas"];
+/** Schemas from the pinned OpenAPI document, e.g. `Schemas["Item"]`. */
+export type Schemas = components["schemas"];
 
 /** The name of every mutation in the pinned specs. */
 export type MutationName = Schemas["MutationName"];

@@ -37,7 +37,7 @@ try {
 
 Errors are `MeadowboardProblem`: match on `reasonKey`, and include `requestId` in bug reports so operators can find the request in the server logs (the error message already contains it).
 
-Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `paginate` iterates over every item of a paginated list, following `next_cursor`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](examples) for runnable programs.
+Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `paginate` iterates over every item of a paginated list, following `next_cursor`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](https://github.com/meadowboard/sdk-js/tree/main/examples) for runnable programs.
 
 ### Events
 
@@ -105,6 +105,10 @@ export async function handle(req: Request): Promise<Response> {
 ```
 
 During a secret rotation, pass both secrets: `createWebhookVerifier([current, previous])`.
+
+## API reference
+
+Every export has TSDoc comments, so editors show them on hover. To browse the full reference as HTML, run `pnpm run api-docs` and open `docs/api/index.html`. CI builds it with warnings treated as errors, so broken `{@link}` references fail the build.
 
 ## How the client is generated
 

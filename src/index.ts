@@ -4,9 +4,7 @@ export { MeadowboardProblem, REQUEST_ID_HEADER, retryDelay, unwrap } from "./err
 export type { FetchResult, ProblemDetails } from "./errors.js";
 export type { components, operations, paths } from "./gen/schema.js";
 
-import type { components } from "./gen/schema.js";
-/** Schemas from the pinned OpenAPI document, e.g. `Schemas["Item"]`. */
-export type Schemas = components["schemas"];
+export type { Schemas } from "./mutations/types.js";
 export { CursorTooOldError, EventFeed } from "./events/feed.js";
 export type { Event, FeedOptions } from "./events/feed.js";
 export {
