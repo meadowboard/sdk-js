@@ -4,10 +4,16 @@ import { createClient, MeadowboardProblem, unwrap } from "../src/index.js";
 const BASE = "https://example.test/v1";
 
 /** Sends one request through the real client and returns what unwrap throws. */
-async function problemFor(status: number, body: string | null, contentType?: string): Promise<MeadowboardProblem> {
+async function problemFor(
+  status: number,
+  body: string | null,
+  contentType?: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<MeadowboardProblem> {
   const mb = createClient({
     baseUrl: BASE,
-    fetch: async () => new Response(body, { status, headers: contentType ? { "Content-Type": contentType } : {} }),
+    fetch: async () =>
+      new Response(body, { status, headers: { ...(contentType ? { "Content-Type": contentType } : {}), ...extraHeaders } }),
   });
   const result = await mb.GET("/me");
   try {
@@ -47,7 +53,7 @@ describe("error mapping", () => {
       422,
       `{"title":"Invalid","reason_key":"mutation.args_invalid","errors":[{"pointer":"/args/title"}],"instance":"/v1/mutations"}`,
       "application/problem+json",
-      { status: 422, title: "Invalid", reasonKey: "mutation.args_invalid" },
+      { status: 422, title: "Invalid", reasonKey: "mutation.args_invalid", instance: "/v1/mutations", requestId: undefined },
     ],
     [
       "wrongly typed members keep the rest",
@@ -76,6 +82,37 @@ describe("error mapping", () => {
     for (const [k, v] of Object.entries(want)) {
       if (v === undefined) expect(p[k as keyof MeadowboardProblem]).toBeUndefined();
     }
+  });
+
+  describe("request id", () => {
+    const RID = "0193c9e2-0000-7000-8000-0000000000d1";
+    const RID2 = "0193c9e2-0000-7000-8000-0000000000d2";
+
+    it("comes from the instance of a problem document", async () => {
+      const p = await problemFor(404, JSON.stringify({ title: "Not Found", instance: `urn:uuid:${RID}` }), "application/problem+json");
+      expect(p.instance).toBe(`urn:uuid:${RID}`);
+      expect(p.requestId).toBe(RID);
+      expect(p.message).toBe(`meadowboard: 404 Not Found [request ${RID}]`);
+    });
+
+    it("prefers the response header", async () => {
+      const p = await problemFor(500, JSON.stringify({ title: "Oops", instance: `urn:uuid:${RID}` }), "application/problem+json", {
+        "Meadowboard-Request-Id": RID2,
+      });
+      expect(p.requestId).toBe(RID2);
+    });
+
+    it("comes from the header on a non-JSON error", async () => {
+      const p = await problemFor(502, "bad gateway", "text/plain", { "Meadowboard-Request-Id": RID2 });
+      expect(p.requestId).toBe(RID2);
+      expect(p.message).toBe(`meadowboard: 502 HTTP 502 [request ${RID2}]`);
+    });
+
+    it("ignores an instance that is not a urn:uuid", async () => {
+      const p = await problemFor(404, JSON.stringify({ title: "Not Found", instance: "/v1/items/x" }), "application/problem+json");
+      expect(p.instance).toBe("/v1/items/x");
+      expect(p.requestId).toBeUndefined();
+    });
   });
 
   it("builds a readable message", async () => {
