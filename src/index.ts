@@ -1,6 +1,6 @@
 export { createClient, DEFAULT_USER_AGENT } from "./client.js";
 export type { Client, ClientOptions, TokenSource } from "./client.js";
-export { MeadowboardProblem, retryDelay, unwrap } from "./errors.js";
+export { MeadowboardProblem, REQUEST_ID_HEADER, retryDelay, unwrap } from "./errors.js";
 export type { FetchResult, ProblemDetails } from "./errors.js";
 export type { components, operations, paths } from "./gen/schema.js";
 

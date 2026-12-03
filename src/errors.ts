@@ -15,6 +15,14 @@ export class MeadowboardProblem extends Error {
   readonly title?: string;
   readonly detail?: string;
   readonly reasonKey?: string;
+  /** Identifies this occurrence: `urn:uuid:<request id>`. */
+  readonly instance?: string;
+  /**
+   * The server's id for the request, from the `Meadowboard-Request-Id`
+   * response header or, failing that, `instance`. Include it in bug
+   * reports: operators use it to find the request in the server logs.
+   */
+  readonly requestId?: string;
   /**
    * How long the server asked the client to wait before retrying, in ms,
    * from the `Retry-After` header of a 429 or 503 response. Undefined when
@@ -22,11 +30,17 @@ export class MeadowboardProblem extends Error {
    */
   readonly retryAfterMs?: number;
 
-  constructor(status: number, problem: ProblemDetails = {}, options: { retryAfterMs?: number } = {}) {
+  constructor(
+    status: number,
+    problem: ProblemDetails = {},
+    options: { retryAfterMs?: number; requestId?: string } = {},
+  ) {
     const title = problem.title || `HTTP ${status}`;
+    const requestId = options.requestId || requestIdFromInstance(problem.instance);
     let message = `meadowboard: ${status} ${title}`;
     if (problem.reason_key) message += ` (${problem.reason_key})`;
     if (problem.detail) message += `: ${problem.detail}`;
+    if (requestId) message += ` [request ${requestId}]`;
     super(message);
     this.name = "MeadowboardProblem";
     // The HTTP status code is authoritative (RFC 9457, section 3.1.2).
@@ -35,8 +49,17 @@ export class MeadowboardProblem extends Error {
     this.title = problem.title;
     this.detail = problem.detail;
     this.reasonKey = problem.reason_key;
+    this.instance = problem.instance;
+    if (requestId) this.requestId = requestId;
     if (options.retryAfterMs !== undefined) this.retryAfterMs = options.retryAfterMs;
   }
+}
+
+/** The response header that carries the server's id for the request. */
+export const REQUEST_ID_HEADER = "Meadowboard-Request-Id";
+
+function requestIdFromInstance(instance: string | undefined): string | undefined {
+  return instance?.startsWith("urn:uuid:") ? instance.slice("urn:uuid:".length) : undefined;
 }
 
 /** The shape every client method resolves to. */
@@ -62,7 +85,11 @@ export function unwrap<T>(result: FetchResult<T>): T {
   // Only read the body as a problem when the server says it is JSON, so an
   // HTML or text error page from a proxy never fills in problem fields.
   const problem = isJSON(response.headers.get("Content-Type")) ? toProblem(result.error) : {};
-  throw new MeadowboardProblem(response.status, problem, retryAfterMs === undefined ? {} : { retryAfterMs });
+  const requestId = response.headers.get(REQUEST_ID_HEADER)?.trim() || undefined;
+  throw new MeadowboardProblem(response.status, problem, {
+    ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+    ...(requestId ? { requestId } : {}),
+  });
 }
 
 const maxRetryAfterMs = 24 * 60 * 60 * 1000;
@@ -117,5 +144,6 @@ function toProblem(error: unknown): ProblemDetails {
     title: str(e.title),
     detail: str(e.detail),
     reason_key: str(e.reason_key),
+    instance: str(e.instance),
   };
 }
