@@ -236,9 +236,13 @@ export interface paths {
          *     mutation.id_conflict and project.archived; 403 for
          *     permission.scope_missing, permission.denied and the mutation's own
          *     permission reasons; 404 for <kind>.not_found; 422 for the mutation's
-         *     other validation reasons. Resending a mutation returns the same result
-         *     or problem. On the sync socket the same rejection is a result with
-         *     status rejected.
+         *     other validation reasons; 501 for mutation.not_implemented. Resending a
+         *     mutation returns the same result or problem, except for the transient
+         *     answers (401, 429 with Retry-After, 501 and other 5xx), which store
+         *     nothing; see specs/mutations/README.md. A client_mutation_id older than
+         *     90 days without a stored result is rejected with mutation.too_old
+         *     (400). On the sync socket the same rejection is a result with status
+         *     rejected.
          */
         post: operations["submitMutation"];
         delete?: never;
@@ -1755,7 +1759,7 @@ export interface components {
         };
         /** @description What the client based the mutation on, for the three-way check. Omit for last-writer-wins. */
         MutationBase: {
-            /** @description The `version` of the target item the client saw. */
+            /** @description The `version` of the target item the client saw. Changes the same actor made for the same principal since then never conflict. */
             item_version?: number;
         };
         /** @description What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions. */
@@ -1811,6 +1815,8 @@ export interface components {
             current?: {
                 [key: string]: unknown;
             };
+            /** @description Only on the sync socket, with status rejected and reason_key problem.rate_limited: resend the mutation with the same client_mutation_id after this many seconds. Nothing was stored. */
+            retry_after_seconds?: number;
         };
         Project: {
             /** Format: uuid */
@@ -3127,9 +3133,12 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            501: components["responses"]["Problem"];
         };
     };
     syncSnapshot: {
