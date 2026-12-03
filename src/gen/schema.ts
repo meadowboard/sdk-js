@@ -1993,14 +1993,21 @@ export interface components {
                     to: "workspace" | "private" | "public";
                 };
             };
+            /** @description The project version after this change. */
+            version: number;
         };
         /** @description Payload of `project.archived`. */
         ProjectArchivedPayload: {
             /** Format: date-time */
             archived_at: string;
+            /** @description The project version after this change. */
+            version: number;
         };
         /** @description Payload of `project.unarchived`. */
-        ProjectUnarchivedPayload: Record<string, never>;
+        ProjectUnarchivedPayload: {
+            /** @description The project version after this change. */
+            version: number;
+        };
         /** @description Payload of `project.member_added`. */
         ProjectMemberAddedPayload: {
             /** Format: uuid */
@@ -2038,6 +2045,8 @@ export interface components {
                     to: number;
                 };
             };
+            /** @description The status version after this change. */
+            version: number;
         };
         /** @description Payload of `status.deleted`. Items were moved to the replacement by earlier item.updated events. */
         StatusDeletedPayload: {
@@ -2063,6 +2072,8 @@ export interface components {
                     to: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
                 };
             };
+            /** @description The label version after this change. */
+            version: number;
         };
         /** @description Payload of `label.deleted`. Implies removal from every item. */
         LabelDeletedPayload: Record<string, never>;
@@ -2091,6 +2102,8 @@ export interface components {
                     to: string;
                 };
             };
+            /** @description The cycle version after this change. */
+            version: number;
         };
         /** @description Payload of `cycle.deleted`. Implies clearing the cycle on every item. */
         CycleDeletedPayload: Record<string, never>;
