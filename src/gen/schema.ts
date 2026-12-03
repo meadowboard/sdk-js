@@ -5806,6 +5806,7 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["Problem"];
         };
     };
     listPushSubscriptions: {
@@ -5828,6 +5829,7 @@ export interface operations {
                     };
                 };
             };
+            403: components["responses"]["Problem"];
         };
     };
     createPushSubscription: {
@@ -5861,7 +5863,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Registered */
+            /** @description Registered, or registered again with the id it already had */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5870,7 +5872,10 @@ export interface operations {
                     "application/json": components["schemas"]["PushSubscription"];
                 };
             };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     deletePushSubscription: {
@@ -5891,6 +5896,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
