@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the projects the caller can see */
+        /**
+         * List the projects the caller can see
+         * @description Ordered by key, which is unique in the workspace.
+         */
         get: operations["listProjects"];
         put?: never;
         post?: never;
@@ -45,7 +48,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List items in a project */
+        /**
+         * List items in a project
+         * @description Ordered by rank, then by number.
+         */
         get: operations["listItems"];
         put?: never;
         post?: never;
@@ -68,7 +74,9 @@ export interface paths {
          *     ignoring case and accents. No stemming is applied, so results are the
          *     same in every language. A q that is an item reference (<project key>-<number>)
          *     returns that item first. Results are ordered by relevance, then by
-         *     updated_at, newest first, then by id. Without q, every item that
+         *     updated_at, newest first, then by id. Relevance has three tiers: the
+         *     referenced item, then items with every word in the title, then the
+         *     rest. q may hold at most 16 words; more get 400 problem.bad_request. Without q, every item that
          *     matches the filters is returned, ordered by updated_at, newest first,
          *     then by id; this is how an agent lists the items assigned to it in
          *     every project. Only items the caller may see are searched.
@@ -154,7 +162,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the comments of an item, oldest first */
+        /**
+         * List the comments of an item, oldest first
+         * @description Ordered by created_at, then by id.
+         */
         get: operations["listComments"];
         put?: never;
         post?: never;
@@ -188,7 +199,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List proposals, newest first */
+        /**
+         * List proposals, newest first
+         * @description Ordered by created_at, newest first, then by id, descending.
+         */
         get: operations["listProposals"];
         put?: never;
         post?: never;
@@ -241,8 +255,10 @@ export interface paths {
          *     answers (401, 429 with Retry-After, 501 and other 5xx), which store
          *     nothing; see specs/mutations/README.md. A client_mutation_id older than
          *     90 days without a stored result is rejected with mutation.too_old
-         *     (400). On the sync socket the same rejection is a result with status
-         *     rejected.
+         *     (400). A body over 1 MiB gets 413 problem.too_large and a body that is
+         *     not JSON 415 problem.unsupported_media_type; neither is stored, and the
+         *     client drops the mutation. On the sync socket the same rejection is a
+         *     result with status rejected.
          */
         post: operations["submitMutation"];
         delete?: never;
@@ -275,7 +291,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get events after a sequence number */
+        /**
+         * Get events after a sequence number
+         * @description The pull feed. See specs/events.md, Pull feed.
+         */
         get: operations["syncEvents"];
         put?: never;
         post?: never;
@@ -314,7 +333,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List installed apps */
+        /**
+         * List installed apps
+         * @description Not paged: returns every installed app, since a workspace has few.
+         */
         get: operations["listApps"];
         put?: never;
         /** Install an app */
@@ -392,7 +414,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the workspace's agents */
+        /**
+         * List the workspace's agents
+         * @description Ordered by when the agent was created, oldest first, then by id.
+         */
         get: operations["listAgents"];
         put?: never;
         post?: never;
@@ -550,7 +575,7 @@ export interface components {
             /** Format: uuid */
             parent_item_id: string | null;
             label_ids: string[];
-            /** @description Values of app-defined custom fields, by app id, then field key. Empty when there are none. Set with setCustomFieldValue. */
+            /** @description Values of app-defined custom fields, by the app's manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue. */
             custom_fields: {
                 [key: string]: {
                     [key: string]: components["schemas"]["CustomFieldValue"];
@@ -2131,7 +2156,7 @@ export interface components {
                     added?: string[];
                     removed?: string[];
                 };
-                /** @description Changed custom field values by app id, then field key. A missing value is null. */
+                /** @description Changed custom field values by the app's manifest id, then field key. A missing value is null. */
                 custom_fields?: {
                     [key: string]: {
                         [key: string]: {
@@ -2357,7 +2382,7 @@ export interface components {
         /** @description Payload of `app.webhook_disabled`. */
         AppWebhookDisabledPayload: {
             /** @enum {string} */
-            reason: "gone" | "failing" | "manual";
+            reason: "gone" | "failing";
         };
         /** @description Payload of `app.webhook_enabled`. */
         AppWebhookEnabledPayload: Record<string, never>;
@@ -2699,23 +2724,27 @@ export interface components {
             previous_secret_expires_at?: string | null;
         };
         AppInstallation: {
+            /**
+             * Format: uuid
+             * @description The app actor id (App.id)
+             */
             app_id: string;
             /** @description Present when the manifest declares a webhook */
             webhook_secret?: components["schemas"]["WebhookSecret"];
         };
-        /** @description RFC 9457 problem details, with a localisable key */
+        /** @description RFC 9457 problem details, with a localisable key. See specs/api-conventions.md, Errors. */
         Problem: {
             /** Format: uri */
-            type?: string;
-            title?: string;
-            status?: number;
+            type: string;
+            title: string;
+            status: number;
             detail?: string;
             /**
              * Format: uri
              * @description urn:uuid:<request id>, the same id as the Meadowboard-Request-Id response header (specs/operations.md)
              */
             instance?: string;
-            reason_key?: string;
+            reason_key: string;
         };
     };
     responses: {
@@ -2815,7 +2844,7 @@ export interface components {
                     events: components["schemas"]["Event"][];
                     /**
                      * Format: int64
-                     * @description Pass as after to continue
+                     * @description Pass as after to continue. The last event's seq on a full page; otherwise the head of the log, which can be past the last returned event.
                      */
                     next_after: number;
                 };
@@ -2849,6 +2878,7 @@ export interface components {
     parameters: {
         projectId: string;
         itemId: string;
+        /** @description The app actor id (App.id) */
         appId: string;
         /** @description Opaque cursor from a previous next_cursor */
         cursor: string;
@@ -2876,6 +2906,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ProjectList"];
+            400: components["responses"]["Problem"];
         };
     };
     getProject: {
@@ -2917,6 +2948,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ItemList"];
+            400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -3041,6 +3073,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["CommentList"];
+            400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -3060,6 +3093,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["Timeline"];
+            400: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -3136,6 +3170,8 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             429: components["responses"]["Problem"];
             501: components["responses"]["Problem"];
@@ -3176,12 +3212,15 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["EventList"];
-            /** @description Cursor too old; re-bootstrap from a snapshot */
+            400: components["responses"]["Problem"];
+            /** @description Cursor too old (problem.cursor_too_old); re-bootstrap from a snapshot */
             410: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
         };
     };
@@ -3270,7 +3309,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                appId: string;
+                /** @description The app actor id (App.id) */
+                appId: components["parameters"]["appId"];
             };
             cookie?: never;
         };
@@ -3290,6 +3330,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The app actor id (App.id) */
                 appId: components["parameters"]["appId"];
             };
             cookie?: never;
@@ -3315,8 +3356,24 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookSecret"];
                 };
             };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
+            /** @description permission.denied: neither a workspace admin nor the app itself */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     enableWebhook: {
@@ -3324,21 +3381,38 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The app actor id (App.id) */
                 appId: components["parameters"]["appId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Enabled */
+            /** @description Enabled, or already enabled */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
+            /** @description permission.denied: neither a workspace admin nor the app itself */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app.not_found, or app.no_webhook when the manifest declares no webhook */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     listAgents: {
@@ -3367,6 +3441,7 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["Problem"];
         };
     };
     getAgent: {
