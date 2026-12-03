@@ -2629,7 +2629,13 @@ export interface components {
              * @default false
              */
             allow_same_origin: boolean;
-        };
+        } & ({
+            /** @constant */
+            mode?: "declarative";
+        } | {
+            /** @constant */
+            mode?: "iframe";
+        });
         /** @description An https URL, or a path relative to base_url */
         AppUrl: string;
         /** @description Key in the app's own message catalogue */
