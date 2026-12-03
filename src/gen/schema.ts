@@ -63,12 +63,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Search items by text across the projects the caller can see
+         * Search or filter items across the projects the caller can see
          * @description Matches every word of q as a word prefix in the item's title or body,
          *     ignoring case and accents. No stemming is applied, so results are the
          *     same in every language. A q that is an item reference (<project key>-<number>)
          *     returns that item first. Results are ordered by relevance, then by
-         *     updated_at, newest first. Only items the caller may see are searched.
+         *     updated_at, newest first, then by id. Without q, every item that
+         *     matches the filters is returned, ordered by updated_at, newest first,
+         *     then by id; this is how an agent lists the items assigned to it in
+         *     every project. Only items the caller may see are searched.
          */
         get: operations["searchItems"];
         put?: never;
@@ -124,6 +127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/item-refs/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an item by its reference, such as `MDW-12`, with its links and attachments
+         * @description Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.
+         */
+        get: operations["getItemByRef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{itemId}/comments": {
         parameters: {
             query?: never;
@@ -167,6 +190,26 @@ export interface paths {
         };
         /** List proposals, newest first */
         get: operations["listProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proposals/{proposalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a proposal, for example to see whether it was approved
+         * @description A proposal is visible exactly when its item is (specs/permissions.md); one the caller cannot see is proposal.not_found.
+         */
+        get: operations["getProposal"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2485,8 +2528,10 @@ export interface components {
             webhook?: {
                 url: components["schemas"]["AppUrl"];
             };
+            /** @description Prefix of the app's MCP tool names, which the core MCP server exposes as <mcp_tool_prefix>__<name>. Required when mcp_tools is present. Unique among the apps installed in a workspace. See specs/mcp.md. */
+            mcp_tool_prefix?: string;
             mcp_tools?: {
-                /** @description Exposed by the core MCP server as <app id>.<name> */
+                /** @description Exposed by the core MCP server as <mcp_tool_prefix>__<name> */
                 name: string;
                 description_key: components["schemas"]["AppMessageKey"];
                 /** @description JSON Schema 2020-12 for the arguments; must have type object */
@@ -2659,6 +2704,11 @@ export interface components {
             title?: string;
             status?: number;
             detail?: string;
+            /**
+             * Format: uri
+             * @description urn:uuid:<request id>, the same id as the Meadowboard-Request-Id response header (specs/operations.md)
+             */
+            instance?: string;
             reason_key?: string;
         };
     };
@@ -2725,7 +2775,7 @@ export interface components {
                 };
             };
         };
-        /** @description Items ordered by relevance */
+        /** @description Items in the order searchItems describes */
         ItemSearchResults: {
             headers: {
                 [name: string]: unknown;
@@ -2866,12 +2916,14 @@ export interface operations {
     };
     searchItems: {
         parameters: {
-            query: {
-                /** @description Search text */
-                q: string;
+            query?: {
+                /** @description Search text; omit to filter only */
+                q?: string;
                 /** @description Project id; omit to search every project the caller can see */
                 project?: string;
                 status_category?: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                /** @description Actor id of the assignee */
+                assignee?: string;
                 /** @description Opaque cursor from a previous next_cursor */
                 cursor?: components["parameters"]["cursor"];
                 limit?: components["parameters"]["limit"];
@@ -2951,6 +3003,22 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    getItemByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project key, a hyphen and the item number */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ItemDetail"];
+            404: components["responses"]["Problem"];
+        };
+    };
     listComments: {
         parameters: {
             query?: {
@@ -2995,6 +3063,8 @@ export interface operations {
                 status?: "open" | "approved" | "rejected" | "conflict" | "superseded";
                 /** @description Item id */
                 item?: string;
+                /** @description Actor id of the proposer, for example an agent listing its own proposals */
+                proposer?: string;
                 /** @description Opaque cursor from a previous next_cursor */
                 cursor?: components["parameters"]["cursor"];
                 limit?: components["parameters"]["limit"];
@@ -3006,6 +3076,32 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ProposalList"];
+            400: components["responses"]["Problem"];
+        };
+    };
+    getProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A proposal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        proposal: components["schemas"]["Proposal"];
+                    };
+                };
+            };
+            404: components["responses"]["Problem"];
         };
     };
     submitMutation: {
