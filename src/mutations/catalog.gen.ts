@@ -37,7 +37,7 @@ export const mutationCatalog = {
   createCycle: { version: 1, scopes: ["projects:write"], events: ["cycle.created"], commutative: false, risk: "high", reasons: {"cycle.dates_invalid":422,"project.archived":400,"project.not_found":404} },
   updateCycle: { version: 1, scopes: ["projects:write"], events: ["cycle.updated"], commutative: false, risk: "high", reasons: {"cycle.dates_invalid":422,"cycle.not_found":404} },
   deleteCycle: { version: 1, scopes: ["projects:write"], events: ["cycle.deleted"], commutative: true, risk: "high", reasons: {"cycle.not_found":404} },
-  createProposal: { version: 1, scopes: ["items:propose"], events: ["proposal.created"], commutative: false, risk: "low", reasons: {"item.not_found":404,"mutation.args_invalid":400,"mutation.unknown":400,"project.not_found":404} },
+  createProposal: { version: 1, scopes: ["items:propose"], events: ["proposal.created","proposal.superseded"], commutative: false, risk: "low", reasons: {"item.not_found":404,"mutation.args_invalid":400,"mutation.unknown":400,"project.not_found":404} },
   approveProposal: { version: 1, scopes: ["items:write"], events: ["proposal.approved","proposal.conflict"], commutative: false, risk: "high", reasons: {"proposal.not_found":404,"proposal.not_open":422,"proposal.reviewer_not_human":403,"proposal.self_review":403} },
   rejectProposal: { version: 1, scopes: ["items:write"], events: ["proposal.rejected"], commutative: false, risk: "high", reasons: {"proposal.not_found":404,"proposal.not_open":422,"proposal.reviewer_not_human":403} },
   createAgent: { version: 1, scopes: [], events: ["actor.created"], commutative: false, risk: "high", reasons: {"agent.grant_not_allowed":403,"agent.owner_not_human":422} },
