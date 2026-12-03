@@ -5,6 +5,7 @@ type Schemas = components["schemas"];
 
 /** The payload type of every event type in the pinned specs. */
 export interface EventPayloads {
+  "access.granted": Schemas["AccessGrantedPayload"];
   "access.revoked": Schemas["AccessRevokedPayload"];
   "actor.created": Schemas["ActorCreatedPayload"];
   "actor.disabled": Schemas["ActorDisabledPayload"];
@@ -14,6 +15,7 @@ export interface EventPayloads {
   "app.installed": Schemas["AppInstalledPayload"];
   "app.scopes_changed": Schemas["AppScopesChangedPayload"];
   "app.uninstalled": Schemas["AppUninstalledPayload"];
+  "app.updated": Schemas["AppUpdatedPayload"];
   "app.webhook_disabled": Schemas["AppWebhookDisabledPayload"];
   "app.webhook_enabled": Schemas["AppWebhookEnabledPayload"];
   "app.webhook_secret_rotated": Schemas["AppWebhookSecretRotatedPayload"];
@@ -25,20 +27,33 @@ export interface EventPayloads {
   "cycle.created": Schemas["CycleCreatedPayload"];
   "cycle.deleted": Schemas["CycleDeletedPayload"];
   "cycle.updated": Schemas["CycleUpdatedPayload"];
+  "export.created": Schemas["ExportCreatedPayload"];
+  "export.ready": Schemas["ExportReadyPayload"];
+  "import.completed": Schemas["ImportCompletedPayload"];
+  "invitation.accepted": Schemas["InvitationAcceptedPayload"];
+  "invitation.created": Schemas["InvitationCreatedPayload"];
+  "invitation.revoked": Schemas["InvitationRevokedPayload"];
   "item.access_granted": Schemas["ItemAccessGrantedPayload"];
   "item.access_revoked": Schemas["ItemAccessRevokedPayload"];
   "item.confidentiality_changed": Schemas["ItemConfidentialityChangedPayload"];
   "item.created": Schemas["ItemCreatedPayload"];
   "item.deleted": Schemas["ItemDeletedPayload"];
+  "item.embargo_ended": Schemas["ItemEmbargoEndedPayload"];
   "item.link_added": Schemas["ItemLinkAddedPayload"];
   "item.link_removed": Schemas["ItemLinkRemovedPayload"];
   "item.updated": Schemas["ItemUpdatedPayload"];
+  "item.watch_changed": Schemas["ItemWatchChangedPayload"];
   "label.created": Schemas["LabelCreatedPayload"];
   "label.deleted": Schemas["LabelDeletedPayload"];
   "label.updated": Schemas["LabelUpdatedPayload"];
   "member.added": Schemas["MemberAddedPayload"];
   "member.removed": Schemas["MemberRemovedPayload"];
   "member.role_changed": Schemas["MemberRoleChangedPayload"];
+  "model_provider.removed": Schemas["ModelProviderRemovedPayload"];
+  "model_provider.updated": Schemas["ModelProviderUpdatedPayload"];
+  "notification.created": Schemas["NotificationCreatedPayload"];
+  "notification.preferences_changed": Schemas["NotificationPreferencesChangedPayload"];
+  "notification.read": Schemas["NotificationReadPayload"];
   "project.archived": Schemas["ProjectArchivedPayload"];
   "project.created": Schemas["ProjectCreatedPayload"];
   "project.member_added": Schemas["ProjectMemberAddedPayload"];
@@ -59,6 +74,7 @@ export interface EventPayloads {
 
 /** Every event type in the pinned specs, sorted. */
 export const eventTypes = [
+  "access.granted",
   "access.revoked",
   "actor.created",
   "actor.disabled",
@@ -68,6 +84,7 @@ export const eventTypes = [
   "app.installed",
   "app.scopes_changed",
   "app.uninstalled",
+  "app.updated",
   "app.webhook_disabled",
   "app.webhook_enabled",
   "app.webhook_secret_rotated",
@@ -79,20 +96,33 @@ export const eventTypes = [
   "cycle.created",
   "cycle.deleted",
   "cycle.updated",
+  "export.created",
+  "export.ready",
+  "import.completed",
+  "invitation.accepted",
+  "invitation.created",
+  "invitation.revoked",
   "item.access_granted",
   "item.access_revoked",
   "item.confidentiality_changed",
   "item.created",
   "item.deleted",
+  "item.embargo_ended",
   "item.link_added",
   "item.link_removed",
   "item.updated",
+  "item.watch_changed",
   "label.created",
   "label.deleted",
   "label.updated",
   "member.added",
   "member.removed",
   "member.role_changed",
+  "model_provider.removed",
+  "model_provider.updated",
+  "notification.created",
+  "notification.preferences_changed",
+  "notification.read",
   "project.archived",
   "project.created",
   "project.member_added",
