@@ -978,6 +978,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the caller's notification preferences
+         * @description Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
+         */
+        get: operations["getNotificationPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push/vapid-public-key": {
         parameters: {
             query?: never;
@@ -3502,6 +3522,17 @@ export interface components {
             /** Format: date-time */
             read_at: string;
         };
+        /** @description Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off. */
+        NotificationPreferences: {
+            push: {
+                mentioned: boolean;
+                assigned: boolean;
+                review_requested: boolean;
+                proposal_decided: boolean;
+                commented: boolean;
+                status_changed: boolean;
+            };
+        };
         /** @description Payload of `notification.preferences_changed`. Delivered only to the person. */
         NotificationPreferencesChangedPayload: {
             /** @description The full push setting per reason after the change. */
@@ -5728,6 +5759,27 @@ export interface operations {
                     "application/json": {
                         unread: number;
                     };
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    getNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferences"];
                 };
             };
             403: components["responses"]["Problem"];
