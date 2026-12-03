@@ -5685,6 +5685,7 @@ export interface operations {
                     "application/json": components["schemas"]["ModelProvider"];
                 };
             };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
