@@ -1,7 +1,13 @@
 import type { components } from "./gen/schema.js";
 
-/** RFC 9457 problem details as returned by the API. */
+/** RFC 9457 problem details as the spec defines them. */
 export type ProblemDetails = components["schemas"]["Problem"];
+
+/**
+ * Problem fields read from an error body. Any of them can be missing: the
+ * body may come from a proxy or an older server rather than the API.
+ */
+type ReceivedProblem = Partial<ProblemDetails>;
 
 /**
  * An error response from the API.
@@ -32,7 +38,7 @@ export class MeadowboardProblem extends Error {
 
   constructor(
     status: number,
-    problem: ProblemDetails = {},
+    problem: ReceivedProblem = {},
     options: { retryAfterMs?: number; requestId?: string } = {},
   ) {
     const title = problem.title || `HTTP ${status}`;
@@ -133,7 +139,7 @@ function isJSON(contentType: string | null): boolean {
   return type === "application/problem+json" || type === "application/json";
 }
 
-function toProblem(error: unknown): ProblemDetails {
+function toProblem(error: unknown): ReceivedProblem {
   if (typeof error !== "object" || error === null || Array.isArray(error)) {
     return {};
   }
