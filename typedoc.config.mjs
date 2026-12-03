@@ -11,8 +11,8 @@ export default {
   readme: "README.md",
   excludePrivate: true,
   excludeInternal: true,
-  // openapi-typescript writes @description on the generated schema types.
-  blockTags: [...OptionDefaults.blockTags, "@description"],
+  // openapi-typescript writes @description and @constant on the generated schema types.
+  blockTags: [...OptionDefaults.blockTags, "@description", "@constant"],
   treatWarningsAsErrors: true,
   validation: { notExported: true, invalidLink: true, notDocumented: false },
 };

@@ -38,7 +38,7 @@ export class MeadowboardProblem extends Error {
 
   constructor(
     status: number,
-    problem: ReceivedProblem = {},
+    problem: Partial<ProblemDetails> = {},
     options: { retryAfterMs?: number; requestId?: string } = {},
   ) {
     const title = problem.title || `HTTP ${status}`;
