@@ -1149,6 +1149,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the caller's preferences
+         * @description Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
+         */
+        get: operations["getPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/preferences": {
         parameters: {
             query?: never;
@@ -1730,7 +1750,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2696,6 +2716,35 @@ export interface components {
             /** @description The whole list after the change. */
             favorites: components["schemas"]["Favorite"][];
         };
+        /** @description How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser. */
+        Preferences: {
+            theme: components["schemas"]["PreferenceTheme"];
+            contrast: components["schemas"]["PreferenceContrast"];
+            density: components["schemas"]["PreferenceDensity"];
+            language: components["schemas"]["PreferenceLanguage"];
+        };
+        /** @enum {string} */
+        PreferenceTheme: "system" | "light" | "dark";
+        /** @enum {string} */
+        PreferenceContrast: "system" | "standard" | "more";
+        /** @enum {string} */
+        PreferenceDensity: "system" | "compact" | "comfortable";
+        /** @description system, or a BCP 47 language tag such as cs or de-AT. */
+        PreferenceLanguage: string;
+        /** @description Change some of the caller's preferences. See specs/mutations/setPreferences.md. */
+        SetPreferencesArgs: {
+            /** @description The keys to change. system resets a key. */
+            preferences: {
+                theme?: components["schemas"]["PreferenceTheme"];
+                contrast?: components["schemas"]["PreferenceContrast"];
+                density?: components["schemas"]["PreferenceDensity"];
+                language?: components["schemas"]["PreferenceLanguage"];
+            };
+        };
+        /** @description Payload of `preferences.changed`, with every key after the change. Delivered only to the person. */
+        PreferencesChangedPayload: {
+            preferences: components["schemas"]["Preferences"];
+        };
         /** @description Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md. */
         SetNotificationPreferencesArgs: {
             /** @description Per reason, whether to push. Reasons not given keep their current setting. */
@@ -3527,6 +3576,19 @@ export interface components {
              */
             name: "setFavorites";
         };
+        SetPreferencesMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "setPreferences";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["SetPreferencesArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "setPreferences";
+        };
         /** @description Fields shared by every mutation. See specs/mutations/README.md. */
         MutationEnvelope: {
             /**
@@ -3596,7 +3658,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -3860,7 +3922,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "favorites.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -4699,7 +4761,8 @@ export interface components {
          *     for items in the snapshot. Teams, views and favourites are
          *     workspace-wide: every team the caller can see, the views it can see
          *     except views of projects outside the requested ones, and its own
-         *     favourites, so saved views and the sidebar work offline.
+         *     favourites and preferences, so saved views, the sidebar and display
+         *     settings work offline.
          */
         Snapshot: {
             /** Format: int64 */
@@ -4713,6 +4776,7 @@ export interface components {
             views: components["schemas"]["View"][];
             /** @description The caller's favourites, in order; empty for agents and apps */
             favorites: components["schemas"]["Favorite"][];
+            preferences: components["schemas"]["Preferences"];
             items: components["schemas"]["Item"][];
             item_links: components["schemas"]["ItemLink"][];
             comments: components["schemas"]["Comment"][];
@@ -7025,6 +7089,27 @@ export interface operations {
                     "application/json": {
                         favorites: components["schemas"]["Favorite"][];
                     };
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    getPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
                 };
             };
             403: components["responses"]["Problem"];

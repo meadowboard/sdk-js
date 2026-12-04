@@ -66,4 +66,5 @@ export const mutationCatalog = {
   markNotificationsRead: { version: 1, scopes: [], events: ["notification.read"], commutative: true, risk: "high", reasons: {} },
   setNotificationPreferences: { version: 1, scopes: [], events: ["notification.preferences_changed"], commutative: false, risk: "high", reasons: {} },
   setFavorites: { version: 1, scopes: [], events: ["favorites.changed"], commutative: false, risk: "low", reasons: {"favorite.not_found":422} },
+  setPreferences: { version: 1, scopes: [], events: ["preferences.changed"], commutative: true, risk: "low", reasons: {} },
 } as const satisfies Record<MutationName, MutationInfo>;
