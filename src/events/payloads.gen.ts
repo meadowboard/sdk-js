@@ -55,6 +55,7 @@ export interface EventPayloads {
   "notification.created": Schemas["NotificationCreatedPayload"];
   "notification.preferences_changed": Schemas["NotificationPreferencesChangedPayload"];
   "notification.read": Schemas["NotificationReadPayload"];
+  "preferences.changed": Schemas["PreferencesChangedPayload"];
   "project.archived": Schemas["ProjectArchivedPayload"];
   "project.created": Schemas["ProjectCreatedPayload"];
   "project.member_added": Schemas["ProjectMemberAddedPayload"];
@@ -136,6 +137,7 @@ export const eventTypes = [
   "notification.created",
   "notification.preferences_changed",
   "notification.read",
+  "preferences.changed",
   "project.archived",
   "project.created",
   "project.member_added",
