@@ -4696,7 +4696,10 @@ export interface components {
         /**
          * @description Everything the caller may see in the requested projects at `seq`.
          *     Apply events with a greater seq on top. Comments are included only
-         *     for items in the snapshot.
+         *     for items in the snapshot. Teams, views and favourites are
+         *     workspace-wide: every team the caller can see, the views it can see
+         *     except views of projects outside the requested ones, and its own
+         *     favourites, so saved views and the sidebar work offline.
          */
         Snapshot: {
             /** Format: int64 */
@@ -4706,6 +4709,10 @@ export interface components {
             labels: components["schemas"]["Label"][];
             cycles: components["schemas"]["Cycle"][];
             releases: components["schemas"]["Release"][];
+            teams: components["schemas"]["Team"][];
+            views: components["schemas"]["View"][];
+            /** @description The caller's favourites, in order; empty for agents and apps */
+            favorites: components["schemas"]["Favorite"][];
             items: components["schemas"]["Item"][];
             item_links: components["schemas"]["ItemLink"][];
             comments: components["schemas"]["Comment"][];
