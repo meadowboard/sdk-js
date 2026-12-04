@@ -5429,13 +5429,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to the provider */
+            /** @description Redirect to the provider, or to /sign-in?error=auth.oidc_failed when its discovery document can't be read */
             302: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
