@@ -311,7 +311,7 @@ export interface paths {
         };
         /**
          * Get the audit timeline of an item
-         * @description The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+         * @description The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
          */
         get: operations["getItemTimeline"];
         put?: never;
@@ -930,7 +930,11 @@ export interface paths {
         get: operations["listSessions"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Sign out everywhere on this workspace
+         * @description Ends every one of your sessions on this workspace, including this one, and revokes every connection you approved (see listConnections) with its tokens. The cookie is cleared. See specs/auth.md.
+         */
+        delete: operations["endAllSessions"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1275,7 +1279,7 @@ export interface paths {
         put?: never;
         /**
          * Approve an authorization request
-         * @description Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+         * @description Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
          */
         post: operations["approveOAuthRequest"];
         delete?: never;
@@ -1469,9 +1473,9 @@ export interface components {
         OAuthClientSummary: {
             /** @description A UUID, or the URL of a client ID metadata document. */
             client_id: string;
-            /** @description Supplied by the client. Show it together with client_host, never alone. */
+            /** @description Supplied by the client; for an app, its manifest id. Show it together with client_host, never alone. */
             name: string;
-            /** @description Host of a metadata document client_id; null for other clients. */
+            /** @description Host of a metadata document client_id, or of an app's base_url; null for registered clients. */
             client_host?: string | null;
             /** Format: uri */
             logo_uri?: string | null;
@@ -4693,9 +4697,11 @@ export interface components {
             };
             /**
              * Format: uuid
-             * @description Present when the event was written by an import (specs/export.md).
+             * @description Present when the event was written by an import, or, with `imported`, brought in by one (specs/export.md).
              */
             import_id?: string;
+            /** @description Present and true on an event from an imported document, which item timelines show as history after the item's own events. Its seq, workspace_id and mutation are those of the workspace it came from; it is never in the event feed (specs/export.md). */
+            imported?: boolean;
             /** @description The <Type>Payload schema for this type. */
             payload: {
                 [key: string]: unknown;
@@ -4836,6 +4842,8 @@ export interface components {
             webhook?: {
                 url: components["schemas"]["AppUrl"];
             };
+            /** @description Where the authorization code flow may send people back to the app, compared exactly. Each must resolve to an https URL on the base_url host. Without it the app can't use the authorization endpoint. See specs/auth.md. */
+            redirect_uris?: components["schemas"]["AppUrl"][];
             /** @description Prefix of the app's MCP tool names, which the core MCP server exposes as <mcp_tool_prefix>__<name>. Required when mcp_tools is present. Unique among the apps installed in a workspace. See specs/mcp.md. */
             mcp_tool_prefix?: string;
             mcp_tools?: {
@@ -6767,6 +6775,25 @@ export interface operations {
                         sessions: components["schemas"]["Session"][];
                     };
                 };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    endAllSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out everywhere. The cookie is cleared. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Problem"];
         };
