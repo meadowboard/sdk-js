@@ -182,10 +182,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get the audit timeline of an item
-         * @description The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
-         */
+        /** Get the audit timeline of an item */
         get: operations["getItemTimeline"];
         put?: never;
         post?: never;
@@ -277,10 +274,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get a sync snapshot for the given scopes
-         * @description Project ids that do not exist or that the caller may not see are left out without an error, as on the sync stream. Items need items:read and comments comments:read; without them those lists are empty.
-         */
+        /** Get a sync snapshot for the given scopes */
         get: operations["syncSnapshot"];
         put?: never;
         post?: never;
@@ -332,104 +326,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/exports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start an export of what the caller can see
-         * @description See specs/export.md.
-         */
-        post: operations["createExport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/exports/{exportId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get an export job and, when ready, its download URL */
-        get: operations["getExport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/exports/{exportId}/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download a ready export
-         * @description The download_url of a ready ExportJob. The signed token is the only
-         *     credential, so the URL works in a browser; it is valid for 24 hours,
-         *     and never after the export's file is deleted. The document is sent
-         *     gzip-compressed when the client accepts it. An unknown, expired or
-         *     wrongly signed URL answers 404 export.not_found. See specs/export.md.
-         */
-        get: operations["downloadExport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/imports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import an export document into this workspace
-         * @description Owners and admins only, with a session. See specs/export.md.
-         */
-        post: operations["createImport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/imports/{importId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get an import job */
-        get: operations["getImport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/apps": {
         parameters: {
             query?: never;
@@ -439,14 +335,11 @@ export interface paths {
         };
         /**
          * List installed apps
-         * @description Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
+         * @description Not paged: returns every installed app, since a workspace has few.
          */
         get: operations["listApps"];
         put?: never;
-        /**
-         * Install an app
-         * @description Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
-         */
+        /** Install an app */
         post: operations["installApp"];
         delete?: never;
         options?: never;
@@ -461,38 +354,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get an installed app */
-        get: operations["getApp"];
-        put?: never;
-        post?: never;
-        /**
-         * Uninstall an app
-         * @description Owners and admins, with a session. See specs/apps.md.
-         */
-        delete: operations["uninstallApp"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
         get?: never;
         put?: never;
-        /**
-         * Fetch the app's manifest again, apply a pending update, or change its scopes
-         * @description Owners and admins, with a session. Without granted_scopes, applies a new
-         *     manifest version that needs no new scopes. With granted_scopes, sets the
-         *     app's scopes (within the newest manifest's scopes) and applies a pending
-         *     update that needed them. See specs/apps.md.
-         */
-        post: operations["updateApp"];
-        delete?: never;
+        post?: never;
+        /** Uninstall an app */
+        delete: operations["uninstallApp"];
         options?: never;
         head?: never;
         patch?: never;
@@ -508,7 +374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Rotate the app's signing secret
+         * Rotate the app's webhook signing secret
          * @description Creates a new signing secret and returns it once. The previous secret
          *     stays valid for the grace period, during which deliveries carry both
          *     signatures. See specs/webhooks.md. Allowed for workspace admins and for
@@ -535,30 +401,6 @@ export interface paths {
          * @description Events that occurred while the subscription was disabled are not delivered; read them from the pull feed. See specs/webhooks.md.
          */
         post: operations["enableWebhook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/actors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the people, agents and apps the caller can see
-         * @description Active actors ordered by display name, then id. Use it to find an
-         *     assignee or a member to add. Which actors a caller sees is defined in
-         *     specs/permissions.md (Actors). Needs the members:read scope, or
-         *     items:read when the request gives `id`, so that a sync client can
-         *     resolve the actors its items, comments and events refer to.
-         */
-        get: operations["listActors"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -650,524 +492,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/email-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Email a sign-in code
-         * @description Always answers 202, whether or not the address belongs to anyone. See specs/auth.md.
-         */
-        post: operations["requestEmailCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/email-code/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sign in with an emailed code */
-        post: operations["verifyEmailCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/passkey/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start a passkey sign-in */
-        post: operations["getPasskeySignInOptions"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/passkey/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sign in with a passkey */
-        post: operations["verifyPasskeySignIn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/oidc/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the OIDC providers that can sign in to this workspace */
-        get: operations["listOidcProviders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/oidc/{providerId}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Redirect to an OIDC provider */
-        get: operations["startOidcSignIn"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/oidc/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Finish an OIDC sign-in
-         * @description Redirects to return_to with the session cookie set, or to /sign-in?error=<reason_key>.
-         */
-        get: operations["finishOidcSignIn"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/sign-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** End the current session */
-        post: operations["signOut"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List your sessions on this workspace */
-        get: operations["listSessions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/sessions/{sessionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** End one of your sessions */
-        delete: operations["endSession"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/passkeys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List your passkeys */
-        get: operations["listPasskeys"];
-        put?: never;
-        /** Register a passkey */
-        post: operations["addPasskey"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/passkeys/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start registering a passkey */
-        post: operations["getPasskeyRegistrationOptions"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/passkeys/{passkeyId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a passkey */
-        delete: operations["removePasskey"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the workspace's human members
-         * @description Needs members:read. Not available to guests. email is present only for owners and admins. See specs/members.md.
-         */
-        get: operations["listMembers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/invitations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List pending invitations
-         * @description Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
-         */
-        get: operations["listInvitations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/model-providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the workspace's model provider slots
-         * @description Owners and admins only, with a session. See specs/model-providers.md.
-         */
-        get: operations["listModelProviders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/model-providers/{role}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role: "chat" | "embeddings";
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Configure or replace a model provider slot
-         * @description Owners and admins only, with a session. The server tests the provider
-         *     before saving. Emits model_provider.updated. See specs/model-providers.md.
-         */
-        put: operations["setModelProvider"];
-        post?: never;
-        /**
-         * Clear a model provider slot
-         * @description Owners and admins only, with a session. Emits model_provider.removed.
-         */
-        delete: operations["removeModelProvider"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the caller's notifications, newest first
-         * @description Humans only. See specs/notifications.md.
-         */
-        get: operations["listNotifications"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/unread-count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Count the caller's unread notifications */
-        get: operations["getUnreadNotificationCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/preferences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get the caller's notification preferences
-         * @description Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
-         */
-        get: operations["getNotificationPreferences"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/push/vapid-public-key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the deployment's VAPID public key for Web Push */
-        get: operations["getVapidPublicKey"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/push-subscriptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the caller's registered devices */
-        get: operations["listPushSubscriptions"];
-        put?: never;
-        /**
-         * Register a device for push notifications
-         * @description Humans with a session only. See specs/notifications.md.
-         */
-        post: operations["createPushSubscription"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/push-subscriptions/{subscriptionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a registered device */
-        delete: operations["deletePushSubscription"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/requests/{requestId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read a pending authorization request for the consent screen
-         * @description Session only. See specs/auth.md (Authorization code with PKCE).
-         */
-        get: operations["getOAuthRequest"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/requests/{requestId}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve an authorization request
-         * @description Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
-         */
-        post: operations["approveOAuthRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/oauth/requests/{requestId}/deny": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Deny an authorization request */
-        post: operations["denyOAuthRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/connections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the clients you allowed to act for you */
-        get: operations["listConnections"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/connections/{grantId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke a client's access and all its tokens */
-        delete: operations["revokeConnection"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/me": {
         parameters: {
             query?: never;
@@ -1178,9 +502,7 @@ export interface paths {
         /**
          * Get the current actor
          * @description The actor the request's credentials belong to, the actor it acts on
-         *     behalf of (omitted when it acts for itself), the scopes it may use, its
-         *     workspace role and, for an agent, its autonomy level. Needs no scope,
-         *     so a client or the MCP server can decide what to offer from it.
+         *     behalf of (omitted when it acts for itself) and the scopes it was granted.
          */
         get: operations["getMe"];
         put?: never;
@@ -1225,137 +547,10 @@ export interface components {
             kind: "human" | "agent" | "app";
             display_name: string;
         };
-        WebAuthnChallenge: {
-            /**
-             * Format: uuid
-             * @description Valid for 5 minutes and one use.
-             */
-            challenge_id: string;
-            /** @description WebAuthn Level 3 PublicKeyCredentialRequestOptionsJSON (sign-in) or PublicKeyCredentialCreationOptionsJSON (registration). */
-            options: {
-                [key: string]: unknown;
-            };
-        };
-        OidcProviderSummary: {
-            /** Format: uuid */
-            id: string;
-            /** @description Display name, set by whoever configured the provider. */
-            name: string;
-        };
-        Session: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            last_seen_at: string;
-            /** Format: date-time */
-            expires_at: string;
-            /**
-             * @description How the session signed in
-             * @enum {string}
-             */
-            credential_kind: "email_code" | "passkey" | "oidc";
-            user_agent?: string | null;
-            /** @description Whether this is the session making the request */
-            current: boolean;
-        };
-        Passkey: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            last_used_at: string | null;
-        };
-        Member: {
-            actor: components["schemas"]["Actor"];
-            /** @enum {string} */
-            role: "owner" | "admin" | "member" | "guest";
-            /** Format: date-time */
-            joined_at: string;
-            /**
-             * Format: email
-             * @description Present only when the caller is an owner or admin.
-             */
-            email?: string;
-        };
-        Invitation: {
-            /** Format: uuid */
-            id: string;
-            /** Format: email */
-            email: string;
-            /** @enum {string} */
-            role: "owner" | "admin" | "member" | "guest";
-            /** Format: uuid */
-            invited_by_actor_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        ActorListEntry: components["schemas"]["Actor"] & {
-            /** @enum {string} */
-            status: "active" | "disabled";
-        };
-        OAuthClientSummary: {
-            /** @description A UUID, or the URL of a client ID metadata document. */
-            client_id: string;
-            /** @description Supplied by the client. Show it together with client_host, never alone. */
-            name: string;
-            /** @description Host of a metadata document client_id; null for other clients. */
-            client_host?: string | null;
-            /** Format: uri */
-            logo_uri?: string | null;
-            /** @enum {string} */
-            kind: "app" | "metadata_document" | "registered";
-            /** @description Present for installed apps. */
-            app_id?: string;
-        };
-        OAuthRequest: {
-            /** Format: uuid */
-            id: string;
-            client: components["schemas"]["OAuthClientSummary"];
-            /** @description Host of the redirect_uri, or "localhost" for loopback and the scheme for private-use schemes. */
-            redirect_host: string;
-            /** @description Requested scopes, or every scope when the client asked for none. */
-            scopes: components["schemas"]["OAuthScope"][];
-            /** Format: uri */
-            resource: string;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        OAuthGrant: {
-            /** Format: uuid */
-            id: string;
-            client: components["schemas"]["OAuthClientSummary"];
-            /**
-             * Format: uuid
-             * @description The agent or app the client acts as.
-             */
-            actor_id: string;
-            scopes: components["schemas"]["OAuthScope"][];
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            last_used_at: string | null;
-        };
         Me: {
             actor: components["schemas"]["Actor"];
             on_behalf_of?: components["schemas"]["Actor"];
-            /** @description The scopes the request may use. A session has every scope. */
-            scopes: components["schemas"]["OAuthScope"][];
-            /**
-             * @description The workspace role the request acts with (specs/permissions.md, The caller)
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "member" | "guest";
-            /**
-             * @description The agent's autonomy level. Present only when the actor is an agent.
-             * @enum {string}
-             */
-            autonomy_level?: "propose" | "auto_low_risk" | "auto";
+            scopes: string[];
         };
         Item: {
             /** Format: uuid */
@@ -1399,53 +594,10 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        ModelProviderInput: {
-            /** @enum {string} */
-            kind: "openai_compatible" | "anthropic";
-            /**
-             * Format: uri
-             * @description https only, unless the operator allows http
-             */
-            base_url: string;
-            model: string;
-            /** @description embeddings only: the vector size to request, when the model supports choosing it */
-            dimensions?: number;
-            /** @description Write-only. Omit to keep the stored key (same kind and base_url only); null to clear it. */
-            api_key?: string | null;
-        };
-        ModelProvider: {
-            /** @enum {string} */
-            role: "chat" | "embeddings";
-            /** @enum {string} */
-            kind: "openai_compatible" | "anthropic";
-            /** Format: uri */
-            base_url: string;
-            model: string;
-            dimensions?: number | null;
-            has_api_key: boolean;
-            /** Format: date-time */
-            updated_at: string;
-            /** @description embeddings only: progress of the re-embed job after a model change; null when none is running */
-            reembed?: {
-                done: number;
-                total: number;
-            } | null;
-        };
         SimilarItem: {
             item: components["schemas"]["Item"];
             /** @description Cosine similarity mapped to 0..1; higher is closer */
             score: number;
-        };
-        PushSubscription: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            channel: "web_push";
-            device_label?: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            last_used_at?: string | null;
         };
         /** @description A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. */
         CustomFieldValue: string | number | boolean | null;
@@ -1453,7 +605,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2077,85 +1229,6 @@ export interface components {
              */
             agent_id: string;
         };
-        /** @description Invite a person to the workspace by email. See specs/mutations/inviteMember.md. */
-        InviteMemberArgs: {
-            /**
-             * Format: uuid
-             * @description Id of the new invitation, a client-generated UUIDv7.
-             */
-            invitation_id: string;
-            /**
-             * Format: email
-             * @description Compared case-insensitively.
-             */
-            email: string;
-            /** @enum {string} */
-            role: "owner" | "admin" | "member" | "guest";
-        };
-        /** @description Withdraw a pending invitation. See specs/mutations/revokeInvitation.md. */
-        RevokeInvitationArgs: {
-            /**
-             * Format: uuid
-             * @description The invitation.
-             */
-            invitation_id: string;
-        };
-        /** @description Change a member's workspace role. See specs/mutations/changeMemberRole.md. */
-        ChangeMemberRoleArgs: {
-            /**
-             * Format: uuid
-             * @description The human actor.
-             */
-            actor_id: string;
-            /** @enum {string} */
-            role: "owner" | "admin" | "member" | "guest";
-        };
-        /** @description Remove a person from the workspace. See specs/mutations/removeMember.md. */
-        RemoveMemberArgs: {
-            /**
-             * Format: uuid
-             * @description The human actor.
-             */
-            actor_id: string;
-        };
-        /** @description Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md. */
-        WatchItemArgs: {
-            /**
-             * Format: uuid
-             * @description The item.
-             */
-            item_id: string;
-        };
-        /** @description Stop watching an item. See specs/mutations/unwatchItem.md. */
-        UnwatchItemArgs: {
-            /**
-             * Format: uuid
-             * @description The item.
-             */
-            item_id: string;
-        };
-        /** @description Mark the caller's notifications as read. See specs/mutations/markNotificationsRead.md. */
-        MarkNotificationsReadArgs: {
-            /** @description Notifications to mark. Ids that are unknown, not the caller's or already read are ignored. */
-            notification_ids?: string[];
-            /**
-             * Format: date-time
-             * @description Mark every notification created at or before this time. Use instead of `notification_ids`.
-             */
-            up_to?: string;
-        };
-        /** @description Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md. */
-        SetNotificationPreferencesArgs: {
-            /** @description Per reason, whether to push. Reasons not given keep their current setting. */
-            push: {
-                mentioned?: boolean;
-                assigned?: boolean;
-                review_requested?: boolean;
-                proposal_decided?: boolean;
-                commented?: boolean;
-                status_changed?: boolean;
-            };
-        };
         CreateItemMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "createItem";
@@ -2689,110 +1762,6 @@ export interface components {
              */
             name: "enableAgent";
         };
-        InviteMemberMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "inviteMember";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["InviteMemberArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "inviteMember";
-        };
-        RevokeInvitationMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "revokeInvitation";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["RevokeInvitationArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "revokeInvitation";
-        };
-        ChangeMemberRoleMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "changeMemberRole";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["ChangeMemberRoleArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "changeMemberRole";
-        };
-        RemoveMemberMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "removeMember";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["RemoveMemberArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "removeMember";
-        };
-        WatchItemMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "watchItem";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["WatchItemArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "watchItem";
-        };
-        UnwatchItemMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "unwatchItem";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["UnwatchItemArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "unwatchItem";
-        };
-        MarkNotificationsReadMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "markNotificationsRead";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["MarkNotificationsReadArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "markNotificationsRead";
-        };
-        SetNotificationPreferencesMutation: components["schemas"]["MutationEnvelope"] & {
-            /** @enum {string} */
-            name: "setNotificationPreferences";
-            /** @enum {integer} */
-            version: 1;
-            args: components["schemas"]["SetNotificationPreferencesArgs"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            name: "setNotificationPreferences";
-        };
         /** @description Fields shared by every mutation. See specs/mutations/README.md. */
         MutationEnvelope: {
             /**
@@ -2812,11 +1781,6 @@ export interface components {
              * @description When the client issued the mutation. Informational; the server orders by arrival.
              */
             issued_at?: string;
-            /**
-             * Format: uuid
-             * @description Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
-             */
-            via_app?: string;
         };
         /** @description What the client based the mutation on, for the three-way check. Omit for last-writer-wins. */
         MutationBase: {
@@ -2862,7 +1826,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -3004,25 +1968,11 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description One inbox entry. See specs/notifications.md. Text is built by the client from reason and event. */
-        Notification: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "commented" | "status_changed";
-            event: components["schemas"]["Event"];
-            /** Format: uuid */
-            item_id: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            read_at: string | null;
-        };
         /**
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "token.issued" | "token.revoked" | "app.installed" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "access.revoked";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -3262,19 +2212,6 @@ export interface components {
             /** Format: uuid */
             actor_id: string;
         };
-        /** @description Payload of `item.embargo_ended`. Written by the server when an item's embargo passes, attributed to the actor who set the embargo; it has no `mutation`. */
-        ItemEmbargoEndedPayload: {
-            /**
-             * Format: date-time
-             * @description The embargo that ended. The item itself is unchanged, so its version stays the same.
-             */
-            embargo_until: string;
-        };
-        /** @description Payload of `access.granted`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient now may see the subject and loads it through the API. */
-        AccessGrantedPayload: {
-            /** @enum {string} */
-            reason: "confidential" | "embargo" | "visibility" | "membership" | "access_list";
-        };
         /** @description Payload of `item.link_added`. The subject is the from item. */
         ItemLinkAddedPayload: {
             /** Format: uuid */
@@ -3419,22 +2356,6 @@ export interface components {
         };
         /** @description Payload of `member.removed`. */
         MemberRemovedPayload: Record<string, never>;
-        /** @description Payload of `invitation.created`. Visible to owners and admins only, because it contains an email address. */
-        InvitationCreatedPayload: {
-            /** Format: email */
-            email: string;
-            /** @enum {string} */
-            role: "owner" | "admin" | "member" | "guest";
-            /** Format: date-time */
-            expires_at: string;
-        };
-        /** @description Payload of `invitation.revoked`. Visible to owners and admins only. */
-        InvitationRevokedPayload: Record<string, never>;
-        /** @description Payload of `invitation.accepted`. The actor is the person who accepted. Visible to owners and admins only. */
-        InvitationAcceptedPayload: {
-            /** Format: uuid */
-            actor_id: string;
-        };
         /** @description Payload of `token.issued`. Never contains the token. Visible to admins only. */
         TokenIssuedPayload: {
             /** Format: uuid */
@@ -3453,16 +2374,6 @@ export interface components {
             manifest_id: string;
             version: string;
             granted_scopes: components["schemas"]["OAuthScope"][];
-        };
-        /** @description Payload of `app.updated`. The installed manifest changed. See specs/apps.md. */
-        AppUpdatedPayload: {
-            /** @description Only the fields that changed, each with its value before and after. */
-            changes: {
-                version?: {
-                    from: string;
-                    to: string;
-                };
-            };
         };
         /** @description Payload of `app.scopes_changed`. */
         AppScopesChangedPayload: {
@@ -3488,83 +2399,7 @@ export interface components {
         };
         /** @description Payload of `app.webhook_enabled`. */
         AppWebhookEnabledPayload: Record<string, never>;
-        /** @description Payload of `export.created`. Visible to the exporting actor, owners and admins only. */
-        ExportCreatedPayload: {
-            /** @description null for every project the caller could see */
-            projects: string[] | null;
-            include_events: boolean;
-        };
-        /** @description Payload of `export.ready`. Visible to the exporting actor, owners and admins only. */
-        ExportReadyPayload: {
-            /**
-             * Format: int64
-             * @description The seq the export reflects.
-             */
-            seq: number;
-            /** @description Number of entities by kind, e.g. items, comments. */
-            counts: {
-                [key: string]: number;
-            };
-        };
-        /** @description Payload of `import.completed`. After every creation event of the import. Visible to owners and admins only. */
-        ImportCompletedPayload: {
-            /** @description Number of entities by kind, e.g. items, comments. */
-            counts: {
-                [key: string]: number;
-            };
-            /** @enum {string} */
-            id_conflict: "reject" | "remap";
-        };
-        /** @description Payload of `model_provider.updated`. Never contains the API key. Visible to owners and admins only. */
-        ModelProviderUpdatedPayload: {
-            /** @enum {string} */
-            role: "chat" | "embeddings";
-            /** @enum {string} */
-            kind: "openai_compatible" | "anthropic";
-            /** Format: uri */
-            base_url: string;
-            model: string;
-            dimensions: number | null;
-            api_key_changed: boolean;
-        };
-        /** @description Payload of `model_provider.removed`. Visible to owners and admins only. */
-        ModelProviderRemovedPayload: {
-            /** @enum {string} */
-            role: "chat" | "embeddings";
-        };
-        /** @description Payload of `item.watch_changed`. Delivered only to the person whose watch state changed. */
-        ItemWatchChangedPayload: {
-            watching: boolean;
-        };
-        /** @description Payload of `notification.created`. Delivered only to the recipient. Never sent to apps or webhooks. */
-        NotificationCreatedPayload: {
-            notification: components["schemas"]["Notification"];
-        };
-        /** @description Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list. */
-        NotificationReadPayload: {
-            notification_ids: string[];
-            /** Format: date-time */
-            read_at: string;
-        };
-        /** @description Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off. */
-        NotificationPreferences: {
-            push: {
-                mentioned: boolean;
-                assigned: boolean;
-                review_requested: boolean;
-                proposal_decided: boolean;
-                commented: boolean;
-                status_changed: boolean;
-            };
-        };
-        /** @description Payload of `notification.preferences_changed`. Delivered only to the person. */
-        NotificationPreferencesChangedPayload: {
-            /** @description The full push setting per reason after the change. */
-            push: {
-                [key: string]: boolean;
-            };
-        };
-        /** @description Payload of `access.revoked`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient deletes the subject and everything under it from local state. */
+        /** @description Payload of `access.revoked`. Per recipient. The recipient deletes the subject and everything under it from local state. */
         AccessRevokedPayload: {
             /** @enum {string} */
             reason: "confidential" | "embargo" | "visibility" | "membership" | "scope" | "deleted";
@@ -3577,7 +2412,7 @@ export interface components {
         };
         EventSubject: {
             /** @enum {string} */
-            kind: "project" | "status" | "label" | "cycle" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "model_provider" | "notification";
+            kind: "project" | "status" | "label" | "cycle" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app";
             /** Format: uuid */
             id: string;
             /**
@@ -3595,7 +2430,7 @@ export interface components {
         Event: {
             /**
              * Format: int64
-             * @description Strictly increasing per workspace; the only cursor. Derived access.revoked events share the seq of the event that caused them.
+             * @description Strictly increasing per workspace; the only cursor.
              */
             seq: number;
             /** Format: uuid */
@@ -3616,11 +2451,6 @@ export interface components {
                 /** Format: uuid */
                 client_mutation_id: string;
             };
-            /**
-             * Format: uuid
-             * @description Present when the event was written by an import (specs/export.md).
-             */
-            import_id?: string;
             /** @description The <Type>Payload schema for this type. */
             payload: {
                 [key: string]: unknown;
@@ -3681,15 +2511,6 @@ export interface components {
                 url: string;
                 enabled: boolean;
             } | null;
-            /** Format: uri */
-            manifest_url: string;
-            /** @description A newer manifest version that needs scopes the app does not have yet. Applied with updateApp and granted_scopes. */
-            available_update: {
-                version: string;
-                added_scopes: components["schemas"]["OAuthScope"][];
-            } | null;
-            /** @description reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current. */
-            manifest_problem: string | null;
         };
         /**
          * @description Everything the caller may see in the requested projects at `seq`.
@@ -3851,181 +2672,6 @@ export interface components {
             /** @description card, list */
             children?: components["schemas"]["AppUiNode"][];
         };
-        /**
-         * @description One message between the host and an app iframe. See specs/app-bridge.md.
-         *     Both sides ignore unknown types and properties.
-         */
-        AppBridgeMessage: components["schemas"]["AppBridgeHello"] | components["schemas"]["AppBridgeConnect"] | components["schemas"]["AppBridgeReady"] | components["schemas"]["AppBridgeRequest"] | components["schemas"]["AppBridgeResponse"] | components["schemas"]["AppBridgeEvent"];
-        AppBridgeHeader: {
-            /** @enum {string} */
-            mb: "app-bridge";
-            /** @enum {integer} */
-            v: 1;
-            /** @enum {string} */
-            type: "hello" | "connect" | "ready" | "request" | "response" | "event";
-        };
-        /** @description App to host, posted to window.parent. Starts the handshake. */
-        AppBridgeHello: components["schemas"]["AppBridgeHeader"] & {
-            /** @enum {string} */
-            type?: "hello";
-            /** @description Protocol versions the app supports */
-            versions: number[];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "hello";
-        };
-        /** @description Host to app, with a MessagePort transferred alongside. Every later message goes over that port. */
-        AppBridgeConnect: components["schemas"]["AppBridgeHeader"] & {
-            /** @enum {string} */
-            type?: "connect";
-            /** @description The agreed version; null when the two sides share none, and then no port is sent */
-            version: number | null;
-            app?: {
-                /**
-                 * Format: uuid
-                 * @description The app actor id
-                 */
-                id: string;
-                manifest_id: string;
-            };
-            locale?: string;
-            theme?: components["schemas"]["AppBridgeTheme"];
-            /** @description The app's granted scopes */
-            scopes?: components["schemas"]["OAuthScope"][];
-            context?: components["schemas"]["AppBridgeContext"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "connect";
-        };
-        /** @description App to host, once the app can handle messages. */
-        AppBridgeReady: components["schemas"]["AppBridgeHeader"] & {
-            /** @enum {string} */
-            type?: "ready";
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "ready";
-        };
-        /** @description App to host. The host answers with one AppBridgeResponse whose reply_to is id. */
-        AppBridgeRequest: components["schemas"]["AppBridgeHeader"] & {
-            /** @enum {string} */
-            type?: "request";
-            id: string;
-            /** @enum {string} */
-            method: "context.get" | "item.get" | "items.list" | "project.get" | "comments.list" | "mutation.submit" | "navigate" | "notify" | "resize" | "dialog.close";
-            params?: components["schemas"]["AppBridgeParams"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "request";
-        };
-        /**
-         * @description Parameters of an AppBridgeRequest; which ones apply depends on method
-         *     (see specs/app-bridge.md). items.list also takes the query parameters
-         *     of listItems.
-         */
-        AppBridgeParams: {
-            /** Format: uuid */
-            item_id?: string;
-            /** Format: uuid */
-            project_id?: string;
-            cursor?: string;
-            limit?: number;
-            mutation?: components["schemas"]["Mutation"];
-            /** @description notify: plain text, already localised */
-            message?: string;
-            /** @enum {string} */
-            tone?: "info" | "success" | "warning" | "danger";
-            height?: number;
-            /** @description dialog.close: any JSON value up to 64 KiB; an AppBridgeAttachmentPick for attachment_source */
-            result?: unknown;
-        } & {
-            [key: string]: unknown;
-        };
-        /** @description Host to app. ok true carries result, ok false carries error. */
-        AppBridgeResponse: components["schemas"]["AppBridgeHeader"] & {
-            /** @enum {string} */
-            type?: "response";
-            reply_to: string;
-            ok: boolean;
-            /** @description The method result, see specs/app-bridge.md */
-            result?: unknown;
-            error?: components["schemas"]["AppBridgeError"];
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "response";
-        };
-        AppBridgeError: {
-            /** @description A bridge.* key or a reason_key passed through from the API */
-            reason_key: string;
-            /** @description English, for developers */
-            detail?: string;
-            scope?: components["schemas"]["OAuthScope"];
-        };
-        /** @description Host to app. Needs no response. */
-        AppBridgeEvent: components["schemas"]["AppBridgeHeader"] & {
-            /** @enum {string} */
-            type?: "event";
-            /** @description context.changed, theme.changed, locale.changed, item.updated, item.removed or visibility.changed. Apps ignore names they do not know. */
-            event: string;
-            /** @description AppBridgeContext, AppBridgeTheme, {locale}, Item, {item_id} or {visible} */
-            data: {
-                [key: string]: unknown;
-            };
-        } & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "event";
-        };
-        AppBridgeContext: {
-            /** @enum {string} */
-            slot: "item_side_panel" | "item_action" | "settings_page" | "attachment_source";
-            /** @description item_action only: the id from the manifest */
-            action_id?: string;
-            /** Format: uri */
-            workspace_url: string;
-            /** Format: uuid */
-            project_id?: string | null;
-            /** Format: uuid */
-            item_id?: string | null;
-            /**
-             * Format: uuid
-             * @description The signed-in user
-             */
-            actor_id: string;
-        };
-        AppBridgeTheme: {
-            /** @enum {string} */
-            name: "light" | "dark" | "high-contrast-light" | "high-contrast-dark";
-            /** @description CSS custom properties to set on the app's root element. The set may change between versions. */
-            tokens: {
-                [key: string]: string;
-            };
-        };
-        /** @description The result of an attachment_source picker, passed to dialog.close. */
-        AppBridgeAttachmentPick: {
-            /** Format: uri */
-            url: string;
-            name: string;
-            mime_type: string;
-            /** Format: uri */
-            preview_url?: string;
-        };
         /** @description Ephemeral presence of another viewer on an item. See specs/sync/stream.md. */
         Presence: {
             /** Format: uuid */
@@ -4059,14 +2705,6 @@ export interface components {
             /** @enum {string} */
             type: "presence";
             presence: components["schemas"]["Presence"];
-        } | {
-            /** @enum {string} */
-            type: "position";
-            /**
-             * Format: int64
-             * @description Every event up to seq that this connection carries has been sent
-             */
-            seq: number;
         } | {
             /** @enum {string} */
             type: "pong";
@@ -4110,109 +2748,8 @@ export interface components {
              * @description The app actor id (App.id)
              */
             app_id: string;
-            /** @description The app's signing secret, for webhooks, MCP tool calls and UI action posts. Every app gets one, with or without a webhook. */
-            webhook_secret: components["schemas"]["WebhookSecret"];
-            /** @description The app's OAuth client (specs/auth.md). The secret is returned only here. */
-            oauth_client: {
-                /** Format: uuid */
-                client_id: string;
-                /** @description Starts with mbcs_. */
-                client_secret: string;
-            };
-        };
-        /** @description A lossless, versioned export of what one caller could see. See specs/export.md. */
-        ExportDocument: {
-            /** @enum {string} */
-            format: "meadowboard.export";
-            /** @enum {integer} */
-            format_version: 1;
-            /** Format: date-time */
-            exported_at: string;
-            /**
-             * Format: int64
-             * @description The seq the export reflects
-             */
-            seq: number;
-            source: {
-                /** Format: uuid */
-                workspace_id: string;
-                server_version?: string;
-            };
-            projects: components["schemas"]["Project"][];
-            statuses: components["schemas"]["Status"][];
-            labels: components["schemas"]["Label"][];
-            cycles: components["schemas"]["Cycle"][];
-            items: components["schemas"]["Item"][];
-            item_links: components["schemas"]["ItemLink"][];
-            comments: components["schemas"]["Comment"][];
-            attachments: components["schemas"]["Attachment"][];
-            project_members: {
-                /** Format: uuid */
-                project_id: string;
-                /** Format: uuid */
-                actor_id: string;
-            }[];
-            item_access: {
-                /** Format: uuid */
-                item_id: string;
-                /** Format: uuid */
-                actor_id: string;
-            }[];
-            proposals: components["schemas"]["Proposal"][];
-            /** @description Every actor the document refers to. Never emails, credentials or secrets. */
-            actors: (components["schemas"]["Actor"] & {
-                /** @enum {string} */
-                status: "active" | "disabled";
-            })[];
-            /** @description Present only with include_events */
-            events?: components["schemas"]["Event"][];
-        };
-        ExportJob: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "running" | "ready" | "failed" | "expired";
-            /** Format: date-time */
-            created_at: string;
-            /** Format: int64 */
-            seq?: number | null;
-            counts?: {
-                [key: string]: number;
-            };
-            /**
-             * Format: uri
-             * @description Signed, valid for 24 hours; present when ready
-             */
-            download_url?: string | null;
-            /**
-             * Format: date-time
-             * @description When the file is deleted
-             */
-            expires_at?: string | null;
-        };
-        ImportJob: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "validating" | "applying" | "done" | "failed";
-            dry_run: boolean;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            finished_at?: string | null;
-            /** @description Entities written, or that would be written in a dry run, by kind */
-            counts: {
-                [key: string]: number;
-            };
-            problems: components["schemas"]["ImportProblem"][];
-        };
-        ImportProblem: {
-            /** @description An import.* key from specs/export.md */
-            reason_key: string;
-            /** @description JSON pointer into the document */
-            pointer: string;
-            /** @description English, for developers */
-            detail?: string;
+            /** @description Present when the manifest declares a webhook */
+            webhook_secret?: components["schemas"]["WebhookSecret"];
         };
         /** @description RFC 9457 problem details, with a localisable key. See specs/api-conventions.md, Errors. */
         Problem: {
@@ -4230,28 +2767,6 @@ export interface components {
         };
     };
     responses: {
-        /** @description Signed in. The response sets the mb_session cookie. */
-        SignedIn: {
-            headers: {
-                "Set-Cookie"?: string;
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Me"];
-            };
-        };
-        /** @description Where to send the browser next */
-        OAuthRedirect: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    /** Format: uri */
-                    redirect_to: string;
-                };
-            };
-        };
         /** @description Error */
         Problem: {
             headers: {
@@ -4299,8 +2814,6 @@ export interface components {
                     /** @description Links from and to the item that the caller may see */
                     links: components["schemas"]["ItemLink"][];
                     attachments: components["schemas"]["Attachment"][];
-                    /** @description Whether the caller watches the item (specs/notifications.md). Present for humans only. */
-                    watching?: boolean;
                 };
             };
         };
@@ -4386,7 +2899,6 @@ export interface components {
         itemId: string;
         /** @description The app actor id (App.id) */
         appId: string;
-        requestId: string;
         /** @description Opaque cursor from a previous next_cursor */
         cursor: string;
         limit: number;
@@ -4414,7 +2926,6 @@ export interface operations {
         responses: {
             200: components["responses"]["ProjectList"];
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
         };
     };
     getProject: {
@@ -4429,7 +2940,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ProjectDetail"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4458,7 +2968,6 @@ export interface operations {
         responses: {
             200: components["responses"]["ItemList"];
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4484,7 +2993,6 @@ export interface operations {
         responses: {
             200: components["responses"]["ItemSearchResults"];
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4533,7 +3041,6 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
         };
@@ -4550,7 +3057,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ItemDetail"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4567,7 +3073,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ItemDetail"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4588,7 +3093,6 @@ export interface operations {
         responses: {
             200: components["responses"]["CommentList"];
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4609,7 +3113,6 @@ export interface operations {
         responses: {
             200: components["responses"]["Timeline"];
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4633,7 +3136,6 @@ export interface operations {
         responses: {
             200: components["responses"]["ProposalList"];
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
         };
     };
     getProposal: {
@@ -4658,7 +3160,6 @@ export interface operations {
                     };
                 };
             };
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -4715,8 +3216,6 @@ export interface operations {
                     "application/json": components["schemas"]["Snapshot"];
                 };
             };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
         };
     };
     syncEvents: {
@@ -4724,8 +3223,6 @@ export interface operations {
             query: {
                 after: number;
                 limit?: number;
-                /** @description Project ids; only events that matter for these projects, as on the sync stream (specs/sync/stream.md). Omit for every event the caller may see. */
-                scope?: string[];
             };
             header?: never;
             path?: never;
@@ -4776,148 +3273,6 @@ export interface operations {
             };
         };
     };
-    createExport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    /** @description Omit to export every project the caller can see */
-                    projects?: string[];
-                    /** @default false */
-                    include_events?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Started */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportJob"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    getExport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                exportId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The job */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportJob"];
-                };
-            };
-            404: components["responses"]["Problem"];
-        };
-    };
-    downloadExport: {
-        parameters: {
-            query: {
-                token: string;
-            };
-            header?: never;
-            path: {
-                exportId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The export document */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportDocument"];
-                };
-            };
-            404: components["responses"]["Problem"];
-        };
-    };
-    createImport: {
-        parameters: {
-            query?: {
-                dry_run?: boolean;
-                id_conflict?: "reject" | "remap";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportDocument"];
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description The export document as JSON
-                     */
-                    document: string;
-                    /** @description Source actor id to workspace actor id */
-                    actor_map?: {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description Started */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportJob"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            413: components["responses"]["Problem"];
-        };
-    };
-    getImport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                importId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The job */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportJob"];
-                };
-            };
-            404: components["responses"]["Problem"];
-        };
-    };
     listApps: {
         parameters: {
             query?: never;
@@ -4957,7 +3312,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Installed. The OAuth client secret is returned only here; the webhook secret only here and on rotation. */
+            /** @description Installed. The webhook secret is returned only here and on rotation. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4966,33 +3321,6 @@ export interface operations {
                     "application/json": components["schemas"]["AppInstallation"];
                 };
             };
-            403: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-        };
-    };
-    getApp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The app actor id (App.id) */
-                appId: components["parameters"]["appId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The app */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["App"];
-                };
-            };
-            404: components["responses"]["Problem"];
         };
     };
     uninstallApp: {
@@ -5014,40 +3342,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    updateApp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The app actor id (App.id) */
-                appId: components["parameters"]["appId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    granted_scopes?: components["schemas"]["OAuthScope"][];
-                };
-            };
-        };
-        responses: {
-            /** @description The app after the update */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["App"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
         };
     };
     rotateWebhookSecret: {
@@ -5140,44 +3434,6 @@ export interface operations {
             };
         };
     };
-    listActors: {
-        parameters: {
-            query?: {
-                kind?: "human" | "agent" | "app";
-                /** @description Matches the start of any word of the display name, ignoring case and accents */
-                q?: string;
-                /** @description Only members of this project (the caller must see the project) */
-                project?: string;
-                /** @description Also list disabled actors */
-                include_disabled?: boolean;
-                /** @description Only these actors, disabled ones included. Ids the caller may not see, or that do not exist, are left out without an error. */
-                id?: string[];
-                /** @description Opaque cursor from a previous next_cursor */
-                cursor?: components["parameters"]["cursor"];
-                limit?: components["parameters"]["limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Actors */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        actors: components["schemas"]["ActorListEntry"][];
-                        next_cursor: string | null;
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
     listAgents: {
         parameters: {
             query?: {
@@ -5205,7 +3461,6 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
         };
     };
     getAgent: {
@@ -5228,7 +3483,6 @@ export interface operations {
                     "application/json": components["schemas"]["Agent"];
                 };
             };
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -5258,7 +3512,6 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -5293,786 +3546,6 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    requestEmailCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: email */
-                    email: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Problem"];
-            429: components["responses"]["Problem"];
-        };
-    };
-    verifyEmailCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: email */
-                    email: string;
-                    code: string;
-                };
-            };
-        };
-        responses: {
-            200: components["responses"]["SignedIn"];
-            400: components["responses"]["Problem"];
-            429: components["responses"]["Problem"];
-        };
-    };
-    getPasskeySignInOptions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description WebAuthn request options */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebAuthnChallenge"];
-                };
-            };
-            429: components["responses"]["Problem"];
-        };
-    };
-    verifyPasskeySignIn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    challenge_id: string;
-                    /** @description WebAuthn Level 3 AuthenticationResponseJSON */
-                    credential: {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            200: components["responses"]["SignedIn"];
-            400: components["responses"]["Problem"];
-            429: components["responses"]["Problem"];
-        };
-    };
-    listOidcProviders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Providers */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        providers: components["schemas"]["OidcProviderSummary"][];
-                    };
-                };
-            };
-        };
-    };
-    startOidcSignIn: {
-        parameters: {
-            query?: {
-                /** @description A path on this host to return to. Anything else is replaced with /. */
-                return_to?: string;
-                /** @description Add the provider to the signed-in account instead of signing in. Needs a session. */
-                link?: boolean;
-            };
-            header?: never;
-            path: {
-                providerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Redirect to the provider, or to /sign-in?error=auth.oidc_failed when its discovery document can't be read */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    finishOidcSignIn: {
-        parameters: {
-            query: {
-                code?: string;
-                state: string;
-                error?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Redirect back to the client */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    signOut: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Signed out. The cookie is cleared. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Problem"];
-        };
-    };
-    listSessions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        sessions: components["schemas"]["Session"][];
-                    };
-                };
-            };
-            401: components["responses"]["Problem"];
-        };
-    };
-    endSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sessionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Ended */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    listPasskeys: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Passkeys */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        passkeys: components["schemas"]["Passkey"][];
-                    };
-                };
-            };
-            401: components["responses"]["Problem"];
-        };
-    };
-    addPasskey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    challenge_id: string;
-                    /** @description WebAuthn Level 3 RegistrationResponseJSON */
-                    credential: {
-                        [key: string]: unknown;
-                    };
-                    name: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Registered */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Passkey"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            401: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-        };
-    };
-    getPasskeyRegistrationOptions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description WebAuthn creation options */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebAuthnChallenge"];
-                };
-            };
-            401: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-        };
-    };
-    removePasskey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                passkeyId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Removed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-        };
-    };
-    listMembers: {
-        parameters: {
-            query?: {
-                role?: "owner" | "admin" | "member" | "guest";
-                /** @description Opaque cursor from a previous next_cursor */
-                cursor?: components["parameters"]["cursor"];
-                limit?: components["parameters"]["limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Members */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        members: components["schemas"]["Member"][];
-                        next_cursor: string | null;
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    listInvitations: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor from a previous next_cursor */
-                cursor?: components["parameters"]["cursor"];
-                limit?: components["parameters"]["limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Pending invitations */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        invitations: components["schemas"]["Invitation"][];
-                        next_cursor: string | null;
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    listModelProviders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The slots */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        chat: components["schemas"]["ModelProvider"] | null;
-                        embeddings: components["schemas"]["ModelProvider"] | null;
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    setModelProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role: "chat" | "embeddings";
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModelProviderInput"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelProvider"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-        };
-    };
-    removeModelProvider: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role: "chat" | "embeddings";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cleared */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    listNotifications: {
-        parameters: {
-            query?: {
-                /** @description Only unread notifications */
-                unread?: boolean;
-                /** @description Opaque cursor from a previous next_cursor */
-                cursor?: components["parameters"]["cursor"];
-                limit?: components["parameters"]["limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notifications */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        notifications: components["schemas"]["Notification"][];
-                        next_cursor: string | null;
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    getUnreadNotificationCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The count */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        unread: number;
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    getNotificationPreferences: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The preferences */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferences"];
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    getVapidPublicKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The key */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Uncompressed P-256 public key, base64url without padding, as PushManager.subscribe expects for applicationServerKey */
-                        key: string;
-                    };
-                };
-            };
-            404: components["responses"]["Problem"];
-        };
-    };
-    listPushSubscriptions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Devices */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        subscriptions: components["schemas"]["PushSubscription"][];
-                    };
-                };
-            };
-            403: components["responses"]["Problem"];
-        };
-    };
-    createPushSubscription: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * @description apns and fcm are added later
-                     * @enum {string}
-                     */
-                    channel: "web_push";
-                    /** @description The browser's PushSubscription.toJSON() */
-                    web_push: {
-                        /** Format: uri */
-                        endpoint: string;
-                        expirationTime?: number | null;
-                        keys: {
-                            p256dh: string;
-                            auth: string;
-                        };
-                    };
-                    /** @description Shown in the person's device list, e.g. a browser and OS name */
-                    device_label?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Registered, or registered again with the id it already had */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PushSubscription"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-        };
-    };
-    deletePushSubscription: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                subscriptionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Removed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    getOAuthRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                requestId: components["parameters"]["requestId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The request */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OAuthRequest"];
-                };
-            };
-            401: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    approveOAuthRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                requestId: components["parameters"]["requestId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description At most the requested scopes. The token gets the ones the agent or app is also granted. */
-                    scopes: components["schemas"]["OAuthScope"][];
-                    /**
-                     * Format: uuid
-                     * @description One of your agents to act as.
-                     */
-                    agent_id?: string;
-                    /** @description Create an agent owned by you, with autonomy_level propose and the approved scopes, and act as it. */
-                    new_agent?: {
-                        /**
-                         * Format: uuid
-                         * @description Client-generated UUIDv7.
-                         */
-                        agent_id?: string;
-                        display_name: string;
-                    };
-                };
-            };
-        };
-        responses: {
-            200: components["responses"]["OAuthRedirect"];
-            400: components["responses"]["Problem"];
-            401: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-        };
-    };
-    denyOAuthRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                requestId: components["parameters"]["requestId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["OAuthRedirect"];
-            401: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-        };
-    };
-    listConnections: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Grants */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        connections: components["schemas"]["OAuthGrant"][];
-                    };
-                };
-            };
-            401: components["responses"]["Problem"];
-        };
-    };
-    revokeConnection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                grantId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Revoked */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
