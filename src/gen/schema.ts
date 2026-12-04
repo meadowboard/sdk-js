@@ -2721,6 +2721,8 @@ export interface components {
             theme: components["schemas"]["PreferenceTheme"];
             contrast: components["schemas"]["PreferenceContrast"];
             density: components["schemas"]["PreferenceDensity"];
+            motion: components["schemas"]["PreferenceMotion"];
+            sidebar: components["schemas"]["PreferenceSidebar"];
             language: components["schemas"]["PreferenceLanguage"];
         };
         /** @enum {string} */
@@ -2729,15 +2731,24 @@ export interface components {
         PreferenceContrast: "system" | "standard" | "more";
         /** @enum {string} */
         PreferenceDensity: "system" | "compact" | "comfortable";
+        /** @enum {string} */
+        PreferenceMotion: "system" | "reduced" | "off";
+        /**
+         * @description The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
+         * @enum {string}
+         */
+        PreferenceSidebar: "start" | "end";
         /** @description system, or a BCP 47 language tag such as cs or de-AT. */
         PreferenceLanguage: string;
         /** @description Change some of the caller's preferences. See specs/mutations/setPreferences.md. */
         SetPreferencesArgs: {
-            /** @description The keys to change. system resets a key. */
+            /** @description The keys to change. A key's default (system, or start for sidebar) resets it. */
             preferences: {
                 theme?: components["schemas"]["PreferenceTheme"];
                 contrast?: components["schemas"]["PreferenceContrast"];
                 density?: components["schemas"]["PreferenceDensity"];
+                motion?: components["schemas"]["PreferenceMotion"];
+                sidebar?: components["schemas"]["PreferenceSidebar"];
                 language?: components["schemas"]["PreferenceLanguage"];
             };
         };
