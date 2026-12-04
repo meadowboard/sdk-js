@@ -29,6 +29,7 @@ export interface EventPayloads {
   "cycle.updated": Schemas["CycleUpdatedPayload"];
   "export.created": Schemas["ExportCreatedPayload"];
   "export.ready": Schemas["ExportReadyPayload"];
+  "favorites.changed": Schemas["FavoritesChangedPayload"];
   "import.completed": Schemas["ImportCompletedPayload"];
   "invitation.accepted": Schemas["InvitationAcceptedPayload"];
   "invitation.created": Schemas["InvitationCreatedPayload"];
@@ -65,11 +66,22 @@ export interface EventPayloads {
   "proposal.created": Schemas["ProposalCreatedPayload"];
   "proposal.rejected": Schemas["ProposalRejectedPayload"];
   "proposal.superseded": Schemas["ProposalSupersededPayload"];
+  "release.created": Schemas["ReleaseCreatedPayload"];
+  "release.deleted": Schemas["ReleaseDeletedPayload"];
+  "release.updated": Schemas["ReleaseUpdatedPayload"];
   "status.created": Schemas["StatusCreatedPayload"];
   "status.deleted": Schemas["StatusDeletedPayload"];
   "status.updated": Schemas["StatusUpdatedPayload"];
+  "team.created": Schemas["TeamCreatedPayload"];
+  "team.deleted": Schemas["TeamDeletedPayload"];
+  "team.member_added": Schemas["TeamMemberAddedPayload"];
+  "team.member_removed": Schemas["TeamMemberRemovedPayload"];
+  "team.updated": Schemas["TeamUpdatedPayload"];
   "token.issued": Schemas["TokenIssuedPayload"];
   "token.revoked": Schemas["TokenRevokedPayload"];
+  "view.created": Schemas["ViewCreatedPayload"];
+  "view.deleted": Schemas["ViewDeletedPayload"];
+  "view.updated": Schemas["ViewUpdatedPayload"];
 }
 
 /** Every event type in the pinned specs, sorted. */
@@ -98,6 +110,7 @@ export const eventTypes = [
   "cycle.updated",
   "export.created",
   "export.ready",
+  "favorites.changed",
   "import.completed",
   "invitation.accepted",
   "invitation.created",
@@ -134,9 +147,20 @@ export const eventTypes = [
   "proposal.created",
   "proposal.rejected",
   "proposal.superseded",
+  "release.created",
+  "release.deleted",
+  "release.updated",
   "status.created",
   "status.deleted",
   "status.updated",
+  "team.created",
+  "team.deleted",
+  "team.member_added",
+  "team.member_removed",
+  "team.updated",
   "token.issued",
   "token.revoked",
+  "view.created",
+  "view.deleted",
+  "view.updated",
 ] as const satisfies readonly (keyof EventPayloads)[];

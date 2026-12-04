@@ -24,6 +24,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the saved views the caller can see
+         * @description Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
+         */
+        get: operations["listViews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/{viewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a saved view
+         * @description To list its items, pass its filter, combined with its scope, to queryItems (specs/views.md).
+         */
+        get: operations["getView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the teams the caller can see
+         * @description Ordered by key. Guests see only the teams they are in.
+         */
+        get: operations["listTeams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a team */
+        get: operations["getTeam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}": {
         parameters: {
             query?: never;
@@ -55,6 +132,56 @@ export interface paths {
         get: operations["listItems"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the items that match a filter, across the projects the caller can see
+         * @description Evaluates an item filter (specs/filters.md), the same language saved
+         *     views use, so agents and apps can ask precise questions such as
+         *     "unassigned urgent items in the Web team due this week". Ordered as
+         *     order_by says, then by item id. An invalid filter is rejected with
+         *     filter.invalid and the JSON pointer of the node at fault as detail.
+         *     A cursor works only with the body it was issued for.
+         */
+        post: operations["queryItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chart how the items that match a filter moved over time
+         * @description Computes a burn-up, cumulative flow or cycle time series from the
+         *     audit log for the items that match a filter (specs/insights.md), so
+         *     agents and clients can tell whether a cycle or release is on track
+         *     and where work piles up. Only items the caller may see are charted.
+         *     More than 10,000 matching items are rejected with
+         *     insight.too_many_items.
+         */
+        post: operations["getInsightSeries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1002,6 +1129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the caller's favourites
+         * @description Humans only, in the order the caller chose. Favourites whose target no longer exists, or that the caller can no longer see, are left out. Changed with setFavorites. See specs/favorites.md.
+         */
+        get: operations["listFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/preferences": {
         parameters: {
             query?: never;
@@ -1357,6 +1504,119 @@ export interface components {
              */
             autonomy_level?: "propose" | "auto_low_risk" | "auto";
         };
+        /** @description A query for POST /v1/items/query. See specs/filters.md. */
+        ItemQuery: {
+            filter?: components["schemas"]["ItemFilter"];
+            order_by?: components["schemas"]["ItemOrder"];
+            /**
+             * Format: date
+             * @description The caller's current date, for relative dates such as @today+7. Default: the UTC date.
+             */
+            today?: string;
+            /**
+             * @description Include items of archived projects.
+             * @default false
+             */
+            include_archived: boolean;
+        };
+        /** @description A query for POST /v1/insights/series. See specs/insights.md. */
+        InsightQuery: {
+            /** @enum {string} */
+            chart: "burn_up" | "cumulative_flow" | "cycle_time";
+            filter?: components["schemas"]["ItemFilter"];
+            /**
+             * @description Include items of archived projects.
+             * @default false
+             */
+            include_archived: boolean;
+            /**
+             * Format: date
+             * @description The first day charted.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description The last day charted, inclusive.
+             */
+            to: string;
+            /**
+             * @default day
+             * @enum {string}
+             */
+            interval: "day" | "week";
+            /**
+             * @description IANA time zone name that decides where days begin.
+             * @default UTC
+             */
+            time_zone: string;
+            /**
+             * Format: date
+             * @description The caller's current date, for relative dates in the filter. Default: today in time_zone.
+             */
+            today?: string;
+            /**
+             * @description Count items, or sum their estimates. Ignored by cycle_time.
+             * @default count
+             * @enum {string}
+             */
+            measure: "count" | "estimate";
+        };
+        /** @description A chart series (specs/insights.md). */
+        InsightSeries: {
+            /** @enum {string} */
+            chart: "burn_up" | "cumulative_flow" | "cycle_time";
+            /** @enum {string} */
+            interval: "day" | "week";
+            /** @enum {string} */
+            measure: "count" | "estimate";
+            time_zone: string;
+            /** @description The number of items charted. */
+            items: number;
+            points: components["schemas"]["InsightPoint"][];
+        };
+        InsightPoint: {
+            /**
+             * Format: date
+             * @description The first day of the bucket.
+             */
+            date: string;
+            /** @description The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time). */
+            values: {
+                [key: string]: number | null;
+            };
+        };
+        /** @description How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending. */
+        ItemOrder: {
+            /** @enum {string} */
+            field: "rank" | "priority" | "due_on" | "start_on" | "estimate" | "created_at" | "updated_at" | "number";
+            /**
+             * @default asc
+             * @enum {string}
+             */
+            direction: "asc" | "desc";
+        };
+        /**
+         * @description An item filter: a group (all, any, not) or a condition. The fields,
+         *     operators, values and limits are defined in specs/filters.md; this
+         *     schema gives the shape only. Default when omitted: {"all": []},
+         *     which matches every item.
+         */
+        ItemFilter: {
+            all: components["schemas"]["ItemFilter"][];
+        } | {
+            any: components["schemas"]["ItemFilter"][];
+        } | {
+            not: components["schemas"]["ItemFilter"];
+        } | components["schemas"]["ItemFilterCondition"];
+        /** @description One condition of an item filter. See specs/filters.md for which operators and values each field takes. */
+        ItemFilterCondition: {
+            /** @enum {string} */
+            field: "project" | "team" | "status" | "status_category" | "priority" | "assignee" | "created_by" | "label" | "cycle" | "release" | "parent" | "start_on" | "due_on" | "estimate" | "created_at" | "updated_at" | "confidential";
+            /** @enum {string} */
+            op: "in" | "not_in" | "has_any" | "has_all" | "has_none" | "before" | "on_or_before" | "after" | "on_or_after" | "eq" | "lt" | "lte" | "gt" | "gte" | "is_set" | "is_not_set";
+            /** @description A list for in, not_in and the label operators; a date, instant, integer or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd". */
+            value?: unknown;
+        };
         Item: {
             /** Format: uuid */
             id: string;
@@ -1379,6 +1639,23 @@ export interface components {
             cycle_id: string | null;
             /** Format: uuid */
             parent_item_id: string | null;
+            /**
+             * Format: uuid
+             * @description The release of the item's project it is planned for
+             */
+            release_id: string | null;
+            /**
+             * Format: date
+             * @description The day work is planned to start, in the workspace's calendar; null when not planned.
+             */
+            start_on: string | null;
+            /**
+             * Format: date
+             * @description The day the item is due; never before start_on. Null when it has no due date.
+             */
+            due_on: string | null;
+            /** @description Estimated size in the project's own units (such as points); null when not estimated. */
+            estimate: number | null;
             label_ids: string[];
             /** @description Values of app-defined custom fields, by the app's manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue. */
             custom_fields: {
@@ -1453,7 +1730,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -1495,6 +1772,23 @@ export interface components {
              * @description Cycle of the same project. Default: none.
              */
             cycle_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Release of the same project. Default: none.
+             */
+            release_id?: string | null;
+            /**
+             * Format: date
+             * @description Planned start day. Default: none.
+             */
+            start_on?: string | null;
+            /**
+             * Format: date
+             * @description Due day, not before start_on. Default: none.
+             */
+            due_on?: string | null;
+            /** @description Estimated size in the project's own units. Default: none. */
+            estimate?: number | null;
             /** @description Labels of the same project. */
             label_ids?: string[];
             /** @default false */
@@ -1505,7 +1799,7 @@ export interface components {
              */
             embargo_until?: string | null;
         };
-        /** @description Change the title, body, priority, cycle or parent of an item. See specs/mutations/updateItemFields.md. */
+        /** @description Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md. */
         UpdateItemFieldsArgs: {
             /**
              * Format: uuid
@@ -1527,9 +1821,26 @@ export interface components {
                 cycle_id?: string | null;
                 /**
                  * Format: uuid
+                 * @description Release of the item's project, or null to clear.
+                 */
+                release_id?: string | null;
+                /**
+                 * Format: uuid
                  * @description Parent in the same project, or null to clear.
                  */
                 parent_item_id?: string | null;
+                /**
+                 * Format: date
+                 * @description Planned start day, or null to clear.
+                 */
+                start_on?: string | null;
+                /**
+                 * Format: date
+                 * @description Due day, or null to clear. Must not be before the item's start day after the change.
+                 */
+                due_on?: string | null;
+                /** @description Estimated size in the project's own units, or null to clear. */
+                estimate?: number | null;
             };
         };
         /** @description Move an item to another status of its project. See specs/mutations/setStatus.md. */
@@ -1779,8 +2090,22 @@ export interface components {
              * @enum {string}
              */
             visibility: "workspace" | "private" | "public";
+            /** @description What the project is for. CommonMark plus GFM tables and task lists. */
+            description_md?: string;
+            /**
+             * Format: uuid
+             * @description The person or agent who leads the project. Default: none. Must be an active member of the workspace who can see the project.
+             */
+            lead_actor_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Default: none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
+             */
+            team_id?: string | null;
+            /** @description Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md. */
+            features?: ("cycles" | "releases" | "estimates")[];
         };
-        /** @description Rename a project or change its visibility. See specs/mutations/updateProject.md. */
+        /** @description Rename a project or change its visibility, description, lead, features or team. See specs/mutations/updateProject.md. */
         UpdateProjectArgs: {
             /**
              * Format: uuid
@@ -1795,6 +2120,20 @@ export interface components {
                  * @enum {string}
                  */
                 visibility?: "workspace" | "private" | "public";
+                /** @description What the project is for. CommonMark plus GFM tables and task lists. */
+                description_md?: string;
+                /**
+                 * Format: uuid
+                 * @description The person or agent who leads the project. Must be an active member of the workspace who can see the project.
+                 */
+                lead_actor_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Null for none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
+                 */
+                team_id?: string | null;
+                /** @description Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md. */
+                features?: ("cycles" | "releases" | "estimates")[];
             };
         };
         /** @description Archive a project. See specs/mutations/archiveProject.md. */
@@ -1979,6 +2318,202 @@ export interface components {
              */
             cycle_id: string;
         };
+        /** @description Create a release in a project. See specs/mutations/createRelease.md. */
+        CreateReleaseArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new release, a client-generated UUIDv7.
+             */
+            release_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            /** @description Unique in the project, ignoring case, such as 1.4 or Spring launch. */
+            name: string;
+            /** @description CommonMark plus GFM tables and task lists. Default: empty. */
+            description_md?: string;
+            /**
+             * Format: date
+             * @description When work on the release starts. Default: none.
+             */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The planned release day, not before starts_on. Default: none.
+             */
+            target_on?: string | null;
+        };
+        /** @description Rename a release or change its description or dates. See specs/mutations/updateRelease.md. */
+        UpdateReleaseArgs: {
+            /**
+             * Format: uuid
+             * @description The release.
+             */
+            release_id: string;
+            /** @description Only the fields to change. `null` clears a date. */
+            fields: {
+                name?: string;
+                description_md?: string;
+                /**
+                 * Format: date
+                 * @description Start day, or null to clear.
+                 */
+                starts_on?: string | null;
+                /**
+                 * Format: date
+                 * @description Planned release day, or null to clear.
+                 */
+                target_on?: string | null;
+            };
+        };
+        /** @description Mark a release as released, optionally moving its unfinished items to another release. See specs/mutations/shipRelease.md. */
+        ShipReleaseArgs: {
+            /**
+             * Format: uuid
+             * @description The release.
+             */
+            release_id: string;
+            /**
+             * Format: uuid
+             * @description An unreleased release of the same project that items not in a done or cancelled status move to. Null takes them out of any release. Omitted: they stay in this release.
+             */
+            move_unfinished_to?: string | null;
+        };
+        /** @description Mark a released release as not released. See specs/mutations/reopenRelease.md. */
+        ReopenReleaseArgs: {
+            /**
+             * Format: uuid
+             * @description The release.
+             */
+            release_id: string;
+        };
+        /** @description Delete a release and take its items out of it. See specs/mutations/deleteRelease.md. */
+        DeleteReleaseArgs: {
+            /**
+             * Format: uuid
+             * @description The release.
+             */
+            release_id: string;
+        };
+        /** @description Create a team. See specs/mutations/createTeam.md. */
+        CreateTeamArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new team, a client-generated UUIDv7.
+             */
+            team_id: string;
+            /** @description Short key used in addresses such as /teams/WEB: 2–10 upper-case letters or digits, starting with a letter. Unique among teams. */
+            key: string;
+            name: string;
+            /** @description What the team does. Default: empty. */
+            description_md?: string;
+            /**
+             * @description Default: gray.
+             * @enum {string}
+             */
+            color_token?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+        };
+        /** @description Rename a team or change its description or colour. See specs/mutations/updateTeam.md. */
+        UpdateTeamArgs: {
+            /**
+             * Format: uuid
+             * @description The team.
+             */
+            team_id: string;
+            /** @description Only the fields to change. */
+            fields: {
+                name?: string;
+                description_md?: string;
+                /** @enum {string} */
+                color_token?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            };
+        };
+        /** @description Delete a team that has no projects. See specs/mutations/deleteTeam.md. */
+        DeleteTeamArgs: {
+            /**
+             * Format: uuid
+             * @description The team.
+             */
+            team_id: string;
+        };
+        /** @description Add a person or agent to a team. See specs/mutations/addTeamMember.md. */
+        AddTeamMemberArgs: {
+            /**
+             * Format: uuid
+             * @description The team.
+             */
+            team_id: string;
+            /**
+             * Format: uuid
+             * @description An active person or agent of the workspace.
+             */
+            actor_id: string;
+        };
+        /** @description Remove a person or agent from a team. See specs/mutations/removeTeamMember.md. */
+        RemoveTeamMemberArgs: {
+            /**
+             * Format: uuid
+             * @description The team.
+             */
+            team_id: string;
+            /**
+             * Format: uuid
+             * @description The member to remove.
+             */
+            actor_id: string;
+        };
+        /** @description Save a view. See specs/mutations/createView.md. Defaults: personal (shared false), layout list, filter {"all": []}, no grouping, order by rank, and the properties key, status, priority and assignee. */
+        CreateViewArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new view, a client-generated UUIDv7.
+             */
+            view_id: string;
+            scope: components["schemas"]["ViewScope"];
+            name: string;
+            /** @description Shared views are visible to everyone who can see the scope; personal views only to their owner. */
+            shared?: boolean;
+            layout?: components["schemas"]["ViewLayout"];
+            filter?: components["schemas"]["ItemFilter"];
+            group_by?: components["schemas"]["ViewGroupField"] | null;
+            /** @description Swimlanes on a board, or a second level of groups in a list. Needs group_by and differs from it. */
+            sub_group_by?: components["schemas"]["ViewGroupField"] | null;
+            order_by?: components["schemas"]["ItemOrder"];
+            /** @description The item properties the view shows, in order. */
+            properties?: components["schemas"]["ViewProperty"][];
+        };
+        /** @description Change a saved view. Its scope never changes. See specs/mutations/updateView.md. */
+        UpdateViewArgs: {
+            /**
+             * Format: uuid
+             * @description The view.
+             */
+            view_id: string;
+            /** @description Only the fields to change. */
+            fields: {
+                name?: string;
+                /** @description Shared views are visible to everyone who can see the scope; personal views only to their owner. */
+                shared?: boolean;
+                layout?: components["schemas"]["ViewLayout"];
+                filter?: components["schemas"]["ItemFilter"];
+                group_by?: components["schemas"]["ViewGroupField"] | null;
+                /** @description Swimlanes on a board, or a second level of groups in a list. Needs group_by and differs from it. */
+                sub_group_by?: components["schemas"]["ViewGroupField"] | null;
+                order_by?: components["schemas"]["ItemOrder"];
+                /** @description The item properties the view shows, in order. */
+                properties?: components["schemas"]["ViewProperty"][];
+            };
+        };
+        /** @description Delete a saved view. See specs/mutations/deleteView.md. */
+        DeleteViewArgs: {
+            /**
+             * Format: uuid
+             * @description The view.
+             */
+            view_id: string;
+        };
         /** @description Propose a mutation for human review instead of applying it. See specs/mutations/createProposal.md. */
         CreateProposalArgs: {
             /**
@@ -2143,6 +2678,23 @@ export interface components {
              * @description Mark every notification created at or before this time. Use instead of `notification_ids`.
              */
             up_to?: string;
+        };
+        /** @description Replace the caller's favourites. See specs/mutations/setFavorites.md. */
+        SetFavoritesArgs: {
+            /** @description The whole list, in the order the sidebar shows it. An empty list removes every favourite. */
+            favorites: components["schemas"]["Favorite"][];
+        };
+        /** @description Something pinned to a person's sidebar. */
+        Favorite: {
+            /** @enum {string} */
+            kind: "project" | "team" | "view" | "cycle" | "release";
+            /** Format: uuid */
+            id: string;
+        };
+        /** @description Payload of `favorites.changed`. Delivered only to the person. */
+        FavoritesChangedPayload: {
+            /** @description The whole list after the change. */
+            favorites: components["schemas"]["Favorite"][];
         };
         /** @description Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md. */
         SetNotificationPreferencesArgs: {
@@ -2598,6 +3150,175 @@ export interface components {
              */
             name: "deleteCycle";
         };
+        CreateReleaseMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createRelease";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateReleaseArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createRelease";
+        };
+        UpdateReleaseMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateRelease";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateReleaseArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateRelease";
+        };
+        ShipReleaseMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "shipRelease";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ShipReleaseArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "shipRelease";
+        };
+        ReopenReleaseMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "reopenRelease";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ReopenReleaseArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "reopenRelease";
+        };
+        DeleteReleaseMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteRelease";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteReleaseArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteRelease";
+        };
+        CreateTeamMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createTeam";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateTeamArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createTeam";
+        };
+        UpdateTeamMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateTeam";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateTeamArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateTeam";
+        };
+        DeleteTeamMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteTeam";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteTeamArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteTeam";
+        };
+        AddTeamMemberMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "addTeamMember";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["AddTeamMemberArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "addTeamMember";
+        };
+        RemoveTeamMemberMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "removeTeamMember";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RemoveTeamMemberArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "removeTeamMember";
+        };
+        CreateViewMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createView";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateViewArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createView";
+        };
+        UpdateViewMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateView";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateViewArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateView";
+        };
+        DeleteViewMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteView";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteViewArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteView";
+        };
         CreateProposalMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "createProposal";
@@ -2793,6 +3514,19 @@ export interface components {
              */
             name: "setNotificationPreferences";
         };
+        SetFavoritesMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "setFavorites";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["SetFavoritesArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "setFavorites";
+        };
         /** @description Fields shared by every mutation. See specs/mutations/README.md. */
         MutationEnvelope: {
             /**
@@ -2862,7 +3596,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -2883,6 +3617,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             key: string;
+            description_md: string;
+            /** Format: uuid */
+            lead_actor_id: string | null;
+            /**
+             * Format: uuid
+             * @description The team the project belongs to, if any.
+             */
+            team_id: string | null;
+            /** @description Optional parts of the project that clients show: cycles, releases, estimates. */
+            features: ("cycles" | "releases" | "estimates")[];
             name: string;
             /** @enum {string} */
             visibility: "workspace" | "private" | "public";
@@ -2916,6 +3660,100 @@ export interface components {
             name: string;
             /** @enum {string} */
             color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            version: number;
+        };
+        /**
+         * @description How a view shows its items. Default: list.
+         * @enum {string}
+         */
+        ViewLayout: "list" | "board" | "table" | "timeline";
+        /**
+         * @description A field items can be grouped by. Items with several labels appear in the group of each label.
+         * @enum {string}
+         */
+        ViewGroupField: "status" | "status_category" | "priority" | "assignee" | "label" | "cycle" | "release" | "project" | "team" | "parent";
+        /** @enum {string} */
+        ViewProperty: "key" | "status" | "priority" | "assignee" | "labels" | "cycle" | "release" | "start_on" | "due_on" | "estimate" | "project" | "parent" | "created_at" | "updated_at";
+        /** @description Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project. */
+        ViewScope: {
+            /** @enum {string} */
+            kind: "workspace" | "team" | "project";
+            /**
+             * Format: uuid
+             * @description The team or project; absent or null for the workspace.
+             */
+            id?: string | null;
+        };
+        /** @description A saved view. See specs/views.md. */
+        View: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            scope: {
+                /** @enum {string} */
+                kind: "workspace" | "team" | "project";
+                /** Format: uuid */
+                id: string | null;
+            };
+            /**
+             * Format: uuid
+             * @description The person who created the view.
+             */
+            owner_actor_id: string;
+            shared: boolean;
+            layout: components["schemas"]["ViewLayout"];
+            filter: components["schemas"]["ItemFilter"];
+            group_by: components["schemas"]["ViewGroupField"] | null;
+            sub_group_by: components["schemas"]["ViewGroupField"] | null;
+            order_by: {
+                field: string;
+                /** @enum {string} */
+                direction: "asc" | "desc";
+            };
+            properties: components["schemas"]["ViewProperty"][];
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A group of people and agents with the projects they work on. See specs/teams.md. */
+        Team: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+            description_md: string;
+            /** @enum {string} */
+            color_token: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            /** @description People and agents in the team, sorted by id */
+            member_actor_ids: string[];
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A named delivery of a project, such as a version. See specs/data-model.md. */
+        Release: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            description_md: string;
+            /** Format: date */
+            starts_on: string | null;
+            /**
+             * Format: date
+             * @description The planned release day
+             */
+            target_on: string | null;
+            /**
+             * Format: date-time
+             * @description When it was marked as released; null while unreleased
+             */
+            released_at: string | null;
             version: number;
         };
         Cycle: {
@@ -3022,7 +3860,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "favorites.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -3032,6 +3870,26 @@ export interface components {
         ProjectUpdatedPayload: {
             /** @description Only the fields that changed, each with its value before and after. */
             changes: {
+                description_md?: {
+                    from: string;
+                    to: string;
+                };
+                lead_actor_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                team_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                features?: {
+                    from: string[];
+                    to: string[];
+                };
                 name?: {
                     from: string;
                     to: string;
@@ -3155,6 +4013,128 @@ export interface components {
             /** @description The cycle version after this change. */
             version: number;
         };
+        /** @description Payload of `release.created`. */
+        ReleaseCreatedPayload: {
+            release: components["schemas"]["Release"];
+        };
+        /** @description Payload of `release.updated`. */
+        ReleaseUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. shipRelease and reopenRelease change released_at. */
+            changes: {
+                name?: {
+                    from: string;
+                    to: string;
+                };
+                description_md?: {
+                    from: string;
+                    to: string;
+                };
+                starts_on?: {
+                    /** Format: date */
+                    from: string | null;
+                    /** Format: date */
+                    to: string | null;
+                };
+                target_on?: {
+                    /** Format: date */
+                    from: string | null;
+                    /** Format: date */
+                    to: string | null;
+                };
+                released_at?: {
+                    /** Format: date-time */
+                    from: string | null;
+                    /** Format: date-time */
+                    to: string | null;
+                };
+            };
+            /** @description The release version after this change. */
+            version: number;
+        };
+        /** @description Payload of `team.created`. The creator is already a member. */
+        TeamCreatedPayload: {
+            team: components["schemas"]["Team"];
+        };
+        /** @description Payload of `team.updated`. */
+        TeamUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                name?: {
+                    from: string;
+                    to: string;
+                };
+                description_md?: {
+                    from: string;
+                    to: string;
+                };
+                color_token?: {
+                    from: string;
+                    to: string;
+                };
+            };
+            /** @description The team version after this change. */
+            version: number;
+        };
+        /** @description Payload of `view.created`. */
+        ViewCreatedPayload: {
+            view: components["schemas"]["View"];
+        };
+        /** @description Payload of `view.updated`. */
+        ViewUpdatedPayload: {
+            /** @description Only the fields that changed, each with its value before and after. */
+            changes: {
+                name?: {
+                    from: string;
+                    to: string;
+                };
+                shared?: {
+                    from: boolean;
+                    to: boolean;
+                };
+                layout?: {
+                    from: string;
+                    to: string;
+                };
+                filter?: {
+                    from: components["schemas"]["ItemFilter"];
+                    to: components["schemas"]["ItemFilter"];
+                };
+                group_by?: {
+                    from: string | null;
+                    to: string | null;
+                };
+                sub_group_by?: {
+                    from: string | null;
+                    to: string | null;
+                };
+                order_by?: {
+                    from: Record<string, never>;
+                    to: Record<string, never>;
+                };
+                properties?: {
+                    from: string[];
+                    to: string[];
+                };
+            };
+            /** @description The view version after this change. */
+            version: number;
+        };
+        /** @description Payload of `view.deleted`. */
+        ViewDeletedPayload: Record<string, never>;
+        /** @description Payload of `team.deleted`. */
+        TeamDeletedPayload: Record<string, never>;
+        /** @description Payload of `team.member_added`. */
+        TeamMemberAddedPayload: {
+            /** Format: uuid */
+            actor_id: string;
+        };
+        /** @description Payload of `team.member_removed`. */
+        TeamMemberRemovedPayload: {
+            /** Format: uuid */
+            actor_id: string;
+        };
+        /** @description Payload of `release.deleted`. Implies clearing the release on every item. */
+        ReleaseDeletedPayload: Record<string, never>;
         /** @description Payload of `cycle.deleted`. Implies clearing the cycle on every item. */
         CycleDeletedPayload: Record<string, never>;
         /** @description Payload of `item.created`. Full snapshot. */
@@ -3195,11 +4175,33 @@ export interface components {
                     /** Format: uuid */
                     to: string | null;
                 };
+                release_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
                 parent_item_id?: {
                     /** Format: uuid */
                     from: string | null;
                     /** Format: uuid */
                     to: string | null;
+                };
+                start_on?: {
+                    /** Format: date */
+                    from: string | null;
+                    /** Format: date */
+                    to: string | null;
+                };
+                due_on?: {
+                    /** Format: date */
+                    from: string | null;
+                    /** Format: date */
+                    to: string | null;
+                };
+                estimate?: {
+                    from: number | null;
+                    to: number | null;
                 };
                 project_id?: {
                     /** Format: uuid */
@@ -3577,7 +4579,7 @@ export interface components {
         };
         EventSubject: {
             /** @enum {string} */
-            kind: "project" | "status" | "label" | "cycle" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "model_provider" | "notification";
+            kind: "project" | "status" | "label" | "cycle" | "release" | "team" | "view" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "model_provider" | "notification";
             /** Format: uuid */
             id: string;
             /**
@@ -3703,6 +4705,7 @@ export interface components {
             statuses: components["schemas"]["Status"][];
             labels: components["schemas"]["Label"][];
             cycles: components["schemas"]["Cycle"][];
+            releases: components["schemas"]["Release"][];
             items: components["schemas"]["Item"][];
             item_links: components["schemas"]["ItemLink"][];
             comments: components["schemas"]["Comment"][];
@@ -4142,6 +5145,10 @@ export interface components {
             statuses: components["schemas"]["Status"][];
             labels: components["schemas"]["Label"][];
             cycles: components["schemas"]["Cycle"][];
+            /** @description Absent in documents from before releases existed */
+            releases?: components["schemas"]["Release"][];
+            /** @description The teams of the exported projects. Absent in documents from before teams existed */
+            teams?: components["schemas"]["Team"][];
             items: components["schemas"]["Item"][];
             item_links: components["schemas"]["ItemLink"][];
             comments: components["schemas"]["Comment"][];
@@ -4273,6 +5280,8 @@ export interface components {
                     statuses: components["schemas"]["Status"][];
                     labels: components["schemas"]["Label"][];
                     cycles: components["schemas"]["Cycle"][];
+                    /** @description Unreleased first, by target day, then released ones, newest first */
+                    releases: components["schemas"]["Release"][];
                 };
             };
         };
@@ -4383,6 +5392,7 @@ export interface components {
     };
     parameters: {
         projectId: string;
+        teamId: string;
         itemId: string;
         /** @description The app actor id (App.id) */
         appId: string;
@@ -4402,6 +5412,8 @@ export interface operations {
             query?: {
                 /** @description Include archived projects */
                 archived?: boolean;
+                /** @description Only projects of this team */
+                team?: string;
                 /** @description Opaque cursor from a previous next_cursor */
                 cursor?: components["parameters"]["cursor"];
                 limit?: components["parameters"]["limit"];
@@ -4415,6 +5427,115 @@ export interface operations {
             200: components["responses"]["ProjectList"];
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    listViews: {
+        parameters: {
+            query?: {
+                scope_kind?: "workspace" | "team" | "project";
+                /** @description The team or project, with scope_kind team or project */
+                scope_id?: string;
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Views */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        views: components["schemas"]["View"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                viewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["View"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listTeams: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Teams */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        teams: components["schemas"]["Team"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: components["parameters"]["teamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     getProject: {
@@ -4444,6 +5565,8 @@ export interface operations {
                 label?: string;
                 /** @description Cycle id */
                 cycle?: string;
+                /** @description Release id */
+                release?: string;
                 /** @description Opaque cursor from a previous next_cursor */
                 cursor?: components["parameters"]["cursor"];
                 limit?: components["parameters"]["limit"];
@@ -4460,6 +5583,68 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    queryItems: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemQuery"];
+            };
+        };
+        responses: {
+            /** @description Matching items, in the requested order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Item"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+        };
+    };
+    getInsightSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightQuery"];
+            };
+        };
+        responses: {
+            /** @description The series */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSeries"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     searchItems: {
@@ -5809,6 +6994,29 @@ export interface operations {
                 content: {
                     "application/json": {
                         unread: number;
+                    };
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    listFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Favourites */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        favorites: components["schemas"]["Favorite"][];
                     };
                 };
             };
