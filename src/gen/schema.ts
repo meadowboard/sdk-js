@@ -1119,6 +1119,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oidc-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the OIDC providers people can sign in with on this workspace
+         * @description Owners and admins only, with a session. Includes deployment-wide providers, which can't be changed here. See specs/auth.md, Workspace providers.
+         */
+        get: operations["listWorkspaceOidcProviders"];
+        put?: never;
+        /**
+         * Add an OIDC provider of the workspace's own
+         * @description Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+         */
+        post: operations["createOidcProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oidc-providers/{providerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change one of the workspace's own OIDC providers
+         * @description Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+         */
+        put: operations["updateOidcProvider"];
+        post?: never;
+        /**
+         * Remove one of the workspace's own OIDC providers
+         * @description Owners and admins only, with a session. Accounts' links to the provider are removed too.
+         */
+        delete: operations["removeOidcProvider"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -1435,6 +1485,36 @@ export interface components {
             id: string;
             /** @description Display name, set by whoever configured the provider. */
             name: string;
+        };
+        OidcProvider: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description deployment: configured with MB_OIDC_PROVIDERS and read-only here
+             * @enum {string}
+             */
+            source: "deployment" | "workspace";
+            name: string;
+            /** Format: uri */
+            issuer: string;
+            client_id: string;
+            /** @description Whether a client secret is stored. The secret itself is never returned. Always false for deployment providers, whose secret stays in the configuration. */
+            has_client_secret: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        OidcProviderInput: {
+            name: string;
+            /**
+             * Format: uri
+             * @description https at a public address, unless the operator sets MB_OIDC_ALLOW_HTTP
+             */
+            issuer: string;
+            client_id: string;
+            /** @description A string sets it and null removes it. Left out, a stored secret is kept while the issuer is unchanged. */
+            client_secret?: string | null;
         };
         Session: {
             /** Format: uuid */
@@ -7107,6 +7187,115 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Cleared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listWorkspaceOidcProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The providers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        providers: components["schemas"]["OidcProvider"][];
+                        /**
+                         * Format: uri
+                         * @description The callback address to register at the provider
+                         */
+                        redirect_uri: string;
+                    };
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    createOidcProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OidcProviderInput"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OidcProvider"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    updateOidcProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OidcProviderInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OidcProvider"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    removeOidcProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
             204: {
                 headers: {
                     [name: string]: unknown;
