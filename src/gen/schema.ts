@@ -581,6 +581,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/apps/manifest-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch and validate an app's manifest without installing it
+         * @description Owners and admins, with a session. Fetches and validates the manifest
+         *     exactly as installApp does, and returns it, so an admin can see what the
+         *     app asks for before choosing the scopes to grant. Nothing is stored.
+         *     See specs/apps.md.
+         */
+        post: operations["previewAppManifest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/apps/{appId}": {
         parameters: {
             query?: never;
@@ -5197,6 +5220,14 @@ export interface components {
              */
             previous_secret_expires_at?: string | null;
         };
+        AppManifestPreview: {
+            manifest: components["schemas"]["AppManifest"];
+            /**
+             * Format: uuid
+             * @description The installed app with this manifest id, if any; installing it again is refused with app.already_installed
+             */
+            installed_app_id: string | null;
+        };
         AppInstallation: {
             /**
              * Format: uuid
@@ -6243,6 +6274,36 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    previewAppManifest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    manifest_url: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The validated manifest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppManifestPreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
     };
