@@ -21,6 +21,14 @@ export interface EventPayloads {
   "app.webhook_secret_rotated": Schemas["AppWebhookSecretRotatedPayload"];
   "attachment.added": Schemas["AttachmentAddedPayload"];
   "attachment.removed": Schemas["AttachmentRemovedPayload"];
+  "automation.created": Schemas["AutomationCreatedPayload"];
+  "automation.deleted": Schemas["AutomationDeletedPayload"];
+  "automation.failed": Schemas["AutomationFailedPayload"];
+  "automation.updated": Schemas["AutomationUpdatedPayload"];
+  "change_set.applied": Schemas["ChangeSetAppliedPayload"];
+  "change_set.created": Schemas["ChangeSetCreatedPayload"];
+  "change_set.discarded": Schemas["ChangeSetDiscardedPayload"];
+  "change_set.updated": Schemas["ChangeSetUpdatedPayload"];
   "comment.created": Schemas["CommentCreatedPayload"];
   "comment.deleted": Schemas["CommentDeletedPayload"];
   "comment.edited": Schemas["CommentEditedPayload"];
@@ -30,6 +38,10 @@ export interface EventPayloads {
   "export.created": Schemas["ExportCreatedPayload"];
   "export.ready": Schemas["ExportReadyPayload"];
   "favorites.changed": Schemas["FavoritesChangedPayload"];
+  "field.archived": Schemas["FieldArchivedPayload"];
+  "field.created": Schemas["FieldCreatedPayload"];
+  "field.unarchived": Schemas["FieldArchivedPayload"];
+  "field.updated": Schemas["FieldUpdatedPayload"];
   "import.completed": Schemas["ImportCompletedPayload"];
   "invitation.accepted": Schemas["InvitationAcceptedPayload"];
   "invitation.created": Schemas["InvitationCreatedPayload"];
@@ -70,6 +82,7 @@ export interface EventPayloads {
   "release.created": Schemas["ReleaseCreatedPayload"];
   "release.deleted": Schemas["ReleaseDeletedPayload"];
   "release.updated": Schemas["ReleaseUpdatedPayload"];
+  "settings.updated": Schemas["SettingsUpdatedPayload"];
   "status.created": Schemas["StatusCreatedPayload"];
   "status.deleted": Schemas["StatusDeletedPayload"];
   "status.updated": Schemas["StatusUpdatedPayload"];
@@ -103,6 +116,14 @@ export const eventTypes = [
   "app.webhook_secret_rotated",
   "attachment.added",
   "attachment.removed",
+  "automation.created",
+  "automation.deleted",
+  "automation.failed",
+  "automation.updated",
+  "change_set.applied",
+  "change_set.created",
+  "change_set.discarded",
+  "change_set.updated",
   "comment.created",
   "comment.deleted",
   "comment.edited",
@@ -112,6 +133,10 @@ export const eventTypes = [
   "export.created",
   "export.ready",
   "favorites.changed",
+  "field.archived",
+  "field.created",
+  "field.unarchived",
+  "field.updated",
   "import.completed",
   "invitation.accepted",
   "invitation.created",
@@ -152,6 +177,7 @@ export const eventTypes = [
   "release.created",
   "release.deleted",
   "release.updated",
+  "settings.updated",
   "status.created",
   "status.deleted",
   "status.updated",

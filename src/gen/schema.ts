@@ -24,6 +24,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the workspace configuration
+         * @description Everything that shapes how the workspace works, in one document, as
+         *     far as the caller may see it: projects with their workflow and
+         *     members, teams, shared views and installed apps. Not paged. See
+         *     specs/config.md.
+         */
+        get: operations["getConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe how the workspace can be configured
+         * @description Every kind of configured entity, its schema, and the mutations that
+         *     create, change and remove it with their self-contained args
+         *     schemas. The same for every workspace on a server version. See
+         *     specs/config.md.
+         */
+        get: operations["getConfigSchema"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the setup playbooks
+         * @description The playbooks the server offers for setting up a workspace, with
+         *     their questions, in the caller's language (Accept-Language). Not
+         *     paged. See specs/playbooks.md.
+         */
+        get: operations["listPlaybooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Talk to the built-in setup assistant
+         * @description One turn of a conversation with the setup assistant, which drafts a
+         *     configuration change set from what the person says. Owners and
+         *     admins only, with a session. Stateless: the client sends the whole
+         *     conversation each turn and gets the assistant's next message. The
+         *     assistant never applies anything. See specs/assistant.md.
+         */
+        post: operations["assistSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/playbooks/{playbookId}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a playbook and answers into change set steps
+         * @description Returns the configuration steps the playbook makes for the answers,
+         *     ready for createChangeSet. Writes nothing. Names the playbook
+         *     creates are in the workspace's default language. Unknown playbooks
+         *     are playbook.not_found; answers that don't fit their questions are
+         *     playbook.answers_invalid with the answer's JSON pointer in detail.
+         *     See specs/playbooks.md.
+         */
+        post: operations["renderPlaybook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views": {
         parameters: {
             query?: never;
@@ -316,6 +433,66 @@ export interface paths {
         get: operations["getItemTimeline"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/change-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List configuration change sets, newest first
+         * @description Owners and admins see every change set; others see the ones they wrote, through any agent acting for them. Ordered by created_at, newest first, then by id, descending. See specs/change-sets.md.
+         */
+        get: operations["listChangeSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/change-sets/{changeSetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a configuration change set with its steps
+         * @description Visible to owners, admins and its author; any other caller gets change_set.not_found. See specs/change-sets.md.
+         */
+        get: operations["getChangeSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/change-sets/{changeSetId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview what applying a change set would do now
+         * @description Runs every step exactly as applying would, as the author with the caller's role, in a transaction that is rolled back, so nothing changes. A rejected step is skipped and the preview goes on. Only open change sets the caller can see; others are change_set.not_found or change_set.not_open. See specs/change-sets.md, Preview.
+         */
+        post: operations["previewChangeSet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -704,7 +881,9 @@ export interface paths {
          *     assignee or a member to add. Which actors a caller sees is defined in
          *     specs/permissions.md (Actors). Needs the members:read scope, or
          *     items:read when the request gives `id`, so that a sync client can
-         *     resolve the actors its items, comments and events refer to.
+         *     resolve the actors its items, comments and events refer to. With
+         *     `item` it lists who was given access to a confidential or embargoed
+         *     item, so that access can be reviewed and revoked.
          */
         get: operations["listActors"];
         put?: never;
@@ -792,6 +971,7 @@ export interface paths {
          *     valid until they expire unless revoke_tokens is true. Allowed for the
          *     agent's owner and admins, with a session. The credentials are used at
          *     the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+         *     A built-in agent never gets credentials: agent.builtin (403).
          */
         post: operations["createAgentClientSecret"];
         delete?: never;
@@ -1737,11 +1917,10 @@ export interface components {
         } | components["schemas"]["ItemFilterCondition"];
         /** @description One condition of an item filter. See specs/filters.md for which operators and values each field takes. */
         ItemFilterCondition: {
-            /** @enum {string} */
-            field: "project" | "team" | "status" | "status_category" | "priority" | "assignee" | "created_by" | "label" | "cycle" | "release" | "parent" | "start_on" | "due_on" | "estimate" | "created_at" | "updated_at" | "confidential";
+            field: ("project" | "team" | "status" | "status_category" | "priority" | "assignee" | "created_by" | "label" | "cycle" | "release" | "parent" | "start_on" | "due_on" | "estimate" | "created_at" | "updated_at" | "confidential") | string;
             /** @enum {string} */
             op: "in" | "not_in" | "has_any" | "has_all" | "has_none" | "before" | "on_or_before" | "after" | "on_or_after" | "eq" | "lt" | "lte" | "gt" | "gte" | "is_set" | "is_not_set";
-            /** @description A list for in, not_in and the label operators; a date, instant, integer or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd". */
+            /** @description A list for in, not_in and the label operators; a date, instant, number, string or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd". */
             value?: unknown;
         };
         Item: {
@@ -1784,7 +1963,7 @@ export interface components {
             /** @description Estimated size in the project's own units (such as points); null when not estimated. */
             estimate: number | null;
             label_ids: string[];
-            /** @description Values of app-defined custom fields, by the app's manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue. */
+            /** @description Values of custom fields by namespace, then field key: an app's manifest id (App.manifest_id) for the app's fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue. */
             custom_fields: {
                 [key: string]: {
                     [key: string]: components["schemas"]["CustomFieldValue"];
@@ -1851,13 +2030,13 @@ export interface components {
             /** Format: date-time */
             last_used_at?: string | null;
         };
-        /** @description A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. */
-        CustomFieldValue: string | number | boolean | null;
+        /** @description A custom field value. For an app's field its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. For a field defined in the workspace (namespace workspace): text, url, date, select (an option id) and actor (an actor id) are strings, number is a number, checkbox is a boolean and multi_select is an array of option ids. */
+        CustomFieldValue: string | number | boolean | string[] | null;
         /**
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2022,19 +2201,19 @@ export interface components {
              */
             label_id: string;
         };
-        /** @description Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md. */
+        /** @description Set or clear the value of a custom field on an item, defined by an app or in the workspace. See specs/mutations/setCustomFieldValue.md. */
         SetCustomFieldValueArgs: {
             /**
              * Format: uuid
              * @description The item.
              */
             item_id: string;
-            /** @description The manifest id of the app that defines the field, e.g. `com.example.files`. */
+            /** @description The namespace of the field. The manifest id of the app that defines it, e.g. `com.example.files`, or `workspace` for a field defined in the workspace (specs/fields.md). */
             app: string;
-            /** @description The field key from the app's manifest. */
+            /** @description The field key from the app's manifest, or the key of the workspace's field. */
             key: string;
-            /** @description The new value, matching the field's type in the app manifest, or null to clear it. string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field's option values. */
-            value: string | number | boolean | null;
+            /** @description The new value, matching the field's type, or null to clear it. App fields (manifest types): string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field's option values. Workspace fields: text as string; number; date; checkbox as boolean; url; select: an option id; multi_select: a non-empty array of distinct option ids; actor: an actor id. */
+            value: string | number | boolean | string[] | null;
         };
         /** @description Link two items. See specs/mutations/linkItems.md. */
         LinkItemsArgs: {
@@ -2231,6 +2410,19 @@ export interface components {
             team_id?: string | null;
             /** @description Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md. */
             features?: ("cycles" | "releases" | "estimates")[];
+            /** @description Ids for the default statuses, client-generated UUIDv7s by category, so that later mutations can refer to them before the server confirms the project. The server chooses the ids of categories left out. */
+            status_ids?: {
+                /** Format: uuid */
+                backlog?: string;
+                /** Format: uuid */
+                todo?: string;
+                /** Format: uuid */
+                in_progress?: string;
+                /** Format: uuid */
+                done?: string;
+                /** Format: uuid */
+                cancelled?: string;
+            };
         };
         /** @description Rename a project or change its visibility, description, lead, features or team. See specs/mutations/updateProject.md. */
         UpdateProjectArgs: {
@@ -2671,6 +2863,241 @@ export interface components {
             proposal_id: string;
             /** @description Why it was rejected, for the proposer. */
             reason_md?: string;
+        };
+        /** @description Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md. */
+        UpdateWorkspaceSettingsArgs: {
+            fields: {
+                /** @description A BCP 47 language tag such as en, cs or pt-BR. */
+                default_locale?: string;
+                /** @description An IANA time zone such as Europe/Prague. */
+                timezone?: string;
+                /** @enum {string} */
+                week_starts_on?: "monday" | "sunday" | "saturday";
+            };
+        };
+        /** @description Define a custom field for the workspace or one project. See specs/mutations/createField.md. */
+        CreateFieldArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new field, a client-generated UUIDv7.
+             */
+            field_id: string;
+            /**
+             * Format: uuid
+             * @description The project the field belongs to. Absent or null for a workspace-wide field.
+             */
+            project_id?: string | null;
+            /** @description Stable key of the field in items' custom_fields.workspace and in filters (field:<key>). It never changes. */
+            key: string;
+            name: string;
+            /**
+             * @description It never changes.
+             * @enum {string}
+             */
+            type: "text" | "number" | "date" | "checkbox" | "url" | "select" | "multi_select" | "actor";
+            /** @description The choices, in order. Required, with at least one, for select and multi_select; not allowed for other types. */
+            options?: {
+                /**
+                 * Format: uuid
+                 * @description Client-generated UUIDv7; keep it when renaming an option
+                 */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            }[];
+        };
+        /** @description Rename a field, change its options or move it. See specs/mutations/updateField.md. */
+        UpdateFieldArgs: {
+            /** Format: uuid */
+            field_id: string;
+            /** @description Only the fields to change. */
+            fields: {
+                name?: string;
+                /** @description The complete new list of choices, for select and multi_select fields. An option keeps its id when renamed or recoloured. */
+                options?: {
+                    /**
+                     * Format: uuid
+                     * @description Client-generated UUIDv7; keep it when renaming an option
+                     */
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+                }[];
+                /** @description Fields are ordered by position, then id. */
+                position?: number;
+            };
+        };
+        /** @description Create an automation for the workspace or one project. See specs/mutations/createAutomation.md. */
+        CreateAutomationArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new automation, a client-generated UUIDv7.
+             */
+            automation_id: string;
+            /**
+             * Format: uuid
+             * @description The project it applies to. Absent or null for every project.
+             */
+            project_id?: string | null;
+            name: string;
+            /** @description Default true. */
+            enabled?: boolean;
+            trigger: components["schemas"]["AutomationTrigger"];
+            actions: components["schemas"]["AutomationAction"][];
+        };
+        /** @description Change an automation, or take it over. See specs/mutations/updateAutomation.md. */
+        UpdateAutomationArgs: {
+            /** Format: uuid */
+            automation_id: string;
+            /** @description Only the fields to change; trigger and actions are replaced whole. Empty to take the automation over without changing it. */
+            fields: {
+                name?: string;
+                enabled?: boolean;
+                trigger?: components["schemas"]["AutomationTrigger"];
+                actions?: components["schemas"]["AutomationAction"][];
+            };
+        };
+        /** @description Delete an automation. See specs/mutations/deleteAutomation.md. */
+        DeleteAutomationArgs: {
+            /** Format: uuid */
+            automation_id: string;
+        };
+        /** @description Archive a field. See specs/mutations/archiveField.md. */
+        ArchiveFieldArgs: {
+            /** Format: uuid */
+            field_id: string;
+        };
+        /** @description Bring back an archived field. See specs/mutations/unarchiveField.md. */
+        UnarchiveFieldArgs: {
+            /** Format: uuid */
+            field_id: string;
+        };
+        /** @description Draft configuration changes for an owner or admin to review and apply. See specs/mutations/createChangeSet.md. */
+        CreateChangeSetArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new change set, a client-generated UUIDv7.
+             */
+            change_set_id: string;
+            /** @description What the change set does, in a few words. */
+            title: string;
+            /** @description Why the changes are proposed, for the reviewer. */
+            rationale_md?: string;
+            steps: components["schemas"]["ChangeSetStep"][];
+        };
+        /** @description Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md. */
+        UpdateChangeSetArgs: {
+            /**
+             * Format: uuid
+             * @description The change set.
+             */
+            change_set_id: string;
+            fields: {
+                title?: string;
+                rationale_md?: string | null;
+                /** @description Replaces every step. Aliases already in the change set keep their ids. */
+                steps?: components["schemas"]["ChangeSetStep"][];
+            };
+        };
+        /** @description Drop an open change set without applying it. See specs/mutations/discardChangeSet.md. */
+        DiscardChangeSetArgs: {
+            /**
+             * Format: uuid
+             * @description The change set.
+             */
+            change_set_id: string;
+        };
+        AssistantMessage: {
+            /** @enum {string} */
+            role: "user" | "assistant";
+            /** @description Plain text. The assistant's text may contain Markdown and is user content, never HTML. */
+            content: string;
+        };
+        AssistantSetupRequest: {
+            /** @description The conversation so far, oldest first. The first and the last message are from the user. */
+            messages: components["schemas"]["AssistantMessage"][];
+            /** @description BCP 47 language tag the assistant talks and names things in. */
+            locale: string;
+            /**
+             * Format: uuid
+             * @description The change set an earlier answer returned, so the assistant updates that draft instead of starting a new one.
+             */
+            change_set_id?: string;
+        };
+        AssistantSetupResponse: {
+            message: components["schemas"]["AssistantMessage"];
+            /**
+             * Format: uuid
+             * @description The change set this turn last created or updated. Absent when it saved none.
+             */
+            change_set_id?: string;
+            /** @description How many tools the assistant used in this turn. */
+            tool_calls: number;
+            /** @description True when the assistant ran out of its tool budget before it finished. */
+            truncated: boolean;
+        };
+        /** @description What applying a change set would do now. See specs/change-sets.md, Preview. */
+        ChangeSetPreview: {
+            /** Format: uuid */
+            change_set_id: string;
+            /** @description The configuration version the preview ran against. Applying with a different version is a conflict. */
+            config_version: number;
+            /** @description Whether every step would succeed. */
+            ok: boolean;
+            steps: components["schemas"]["ChangeSetStepPreview"][];
+        };
+        ChangeSetStepPreview: {
+            index: number;
+            name: string;
+            /** @enum {string} */
+            status: "ok" | "rejected";
+            /** @description Why the step would be rejected; null when it would succeed. */
+            reason_key: string | null;
+            /** @description The JSON pointer into the step's args a rejection is about, if any. */
+            detail: string | null;
+            /** @description The step's mutation is not reversible (`config.reversible` is false), so reverting the change set cannot undo everything it does. */
+            irreversible: boolean;
+            /** @description How many items the step would change, for example by moving them off a deleted status. */
+            items_affected: number;
+            /** @description The configuration events the step would record, in order, with the payloads they would carry. Item events are counted in items_affected instead. */
+            effects: {
+                type: string;
+                subject: components["schemas"]["EventSubject"];
+                payload: Record<string, never>;
+            }[];
+        };
+        /** @description Apply every step of an open change set at once. See specs/mutations/applyChangeSet.md. */
+        ApplyChangeSetArgs: {
+            /**
+             * Format: uuid
+             * @description The change set.
+             */
+            change_set_id: string;
+            /** @description The `config_version` the caller previewed against. Any other version is a conflict. */
+            expected_config_version: number;
+        };
+        /** @description Draft a change set that undoes an applied one. See specs/mutations/revertChangeSet.md. */
+        RevertChangeSetArgs: {
+            /**
+             * Format: uuid
+             * @description The applied change set to undo.
+             */
+            change_set_id: string;
+            /**
+             * Format: uuid
+             * @description Id of the new change set, a client-generated UUIDv7.
+             */
+            revert_change_set_id: string;
+            /** @description Title of the new change set. */
+            title: string;
+        };
+        /** @description One configuration mutation of a change set, applied in order. `name` must be a mutation whose `x-meadowboard-mutation.config` is not null, and `args` must match its args schema. Wherever an id is expected, `{"$new": "<alias>"}` stands for an id the server chooses when the step is stored; the same alias is the same id in every step. See specs/change-sets.md. */
+        ChangeSetStep: {
+            name: string;
+            version: number;
+            args: Record<string, never>;
         };
         /** @description Register an agent. See specs/mutations/createAgent.md. */
         CreateAgentArgs: {
@@ -3525,6 +3952,175 @@ export interface components {
              */
             name: "rejectProposal";
         };
+        UpdateWorkspaceSettingsMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateWorkspaceSettings";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateWorkspaceSettingsArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateWorkspaceSettings";
+        };
+        CreateFieldMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createField";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateFieldArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createField";
+        };
+        UpdateFieldMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateField";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateFieldArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateField";
+        };
+        ArchiveFieldMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "archiveField";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ArchiveFieldArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "archiveField";
+        };
+        CreateAutomationMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createAutomation";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateAutomationArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createAutomation";
+        };
+        UpdateAutomationMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateAutomation";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateAutomationArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateAutomation";
+        };
+        DeleteAutomationMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteAutomation";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteAutomationArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteAutomation";
+        };
+        UnarchiveFieldMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "unarchiveField";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UnarchiveFieldArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "unarchiveField";
+        };
+        CreateChangeSetMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createChangeSet";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateChangeSetArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createChangeSet";
+        };
+        UpdateChangeSetMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateChangeSet";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateChangeSetArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateChangeSet";
+        };
+        DiscardChangeSetMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "discardChangeSet";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DiscardChangeSetArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "discardChangeSet";
+        };
+        ApplyChangeSetMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "applyChangeSet";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ApplyChangeSetArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "applyChangeSet";
+        };
+        RevertChangeSetMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "revertChangeSet";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RevertChangeSetArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "revertChangeSet";
+        };
         CreateAgentMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "createAgent";
@@ -3776,7 +4372,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -3847,13 +4443,10 @@ export interface components {
          * @enum {string}
          */
         ViewLayout: "list" | "board" | "table" | "timeline";
-        /**
-         * @description A field items can be grouped by. Items with several labels appear in the group of each label.
-         * @enum {string}
-         */
-        ViewGroupField: "status" | "status_category" | "priority" | "assignee" | "label" | "cycle" | "release" | "project" | "team" | "parent";
-        /** @enum {string} */
-        ViewProperty: "key" | "status" | "priority" | "assignee" | "labels" | "cycle" | "release" | "start_on" | "due_on" | "estimate" | "project" | "parent" | "created_at" | "updated_at";
+        /** @description A field items can be grouped by. Items with several labels appear in the group of each label. field:<key> groups by a custom field defined in the workspace; see specs/views.md, Custom fields. */
+        ViewGroupField: ("status" | "status_category" | "priority" | "assignee" | "label" | "cycle" | "release" | "project" | "team" | "parent") | string;
+        /** @description An item property a view shows. field:<key> shows the value of a custom field defined in the workspace. */
+        ViewProperty: ("key" | "status" | "priority" | "assignee" | "labels" | "cycle" | "release" | "start_on" | "due_on" | "estimate" | "project" | "parent" | "created_at" | "updated_at") | string;
         /** @description Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project. */
         ViewScope: {
             /** @enum {string} */
@@ -3896,6 +4489,245 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description How the workspace can be configured. Generated from this document. See specs/config.md. */
+        ConfigSchema: {
+            /** @description The specs release the server implements */
+            specs_version: string;
+            /** @description Configured kinds, in an order they can be built in: a project before what belongs to it */
+            kinds: {
+                /** @description As x-meadowboard-mutation.config.kind */
+                kind: string;
+                /** @description JSON Schema of the entity as GET /v1/config returns it, with references inlined */
+                entity_schema: Record<string, never>;
+                /** @description Creates first, then updates, member changes and deletes */
+                mutations: {
+                    name: components["schemas"]["MutationName"];
+                    /** @description The newest version the server accepts */
+                    version: number;
+                    /** @enum {string} */
+                    op: "create" | "update" | "delete" | "member";
+                    reversible: boolean;
+                    /** @enum {string} */
+                    risk: "low" | "high";
+                    scopes: components["schemas"]["OAuthScope"][];
+                    /** @description The mutation's own rejection reason keys */
+                    reasons: string[];
+                    /** @description JSON Schema of the args, with references inlined */
+                    args_schema: Record<string, never>;
+                }[];
+            }[];
+        };
+        /** @description Workspace-wide settings. See specs/config.md, Settings. */
+        WorkspaceSettings: {
+            /** @description BCP 47 language tag the workspace uses where no person's language applies, for example names a setup playbook creates. Default en. */
+            default_locale: string;
+            /** @description IANA time zone the workspace plans in, for example Europe/Prague. Default UTC. */
+            timezone: string;
+            /**
+             * @description Default monday.
+             * @enum {string}
+             */
+            week_starts_on: "monday" | "sunday" | "saturday";
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A custom field defined in the workspace. Values are in Item.custom_fields.workspace under the key. See specs/fields.md. */
+        Field: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description null for a workspace-wide field
+             */
+            project_id: string | null;
+            key: string;
+            name: string;
+            /** @enum {string} */
+            type: "text" | "number" | "date" | "checkbox" | "url" | "select" | "multi_select" | "actor";
+            /** @description The choices of a select or multi_select field, in order; empty for other types. */
+            options: {
+                /**
+                 * Format: uuid
+                 * @description Client-generated UUIDv7; keep it when renaming an option
+                 */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            }[];
+            position: number;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description What starts an automation. See specs/automations.md, Trigger. */
+        AutomationTrigger: {
+            /** @enum {string} */
+            event: "item.created" | "item.updated" | "comment.created";
+            /** @description Only with item.updated: the run goes on only when the event changed this field. */
+            changed?: string;
+            filter?: components["schemas"]["ItemFilter"];
+        };
+        /** @description One action: a mutation with literal args, where item_id is always "@item" and "@actor" may stand for the triggering actor. See specs/automations.md, Actions. */
+        AutomationAction: {
+            /** @enum {string} */
+            name: "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "updateItemFields" | "addComment";
+            version: number;
+            /** @description The named mutation's args, with the placeholders of specs/automations.md. addComment takes no comment_id. */
+            args: Record<string, never>;
+        };
+        /** @description A rule that runs item mutations when items change. See specs/automations.md. */
+        Automation: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description null for a workspace-wide automation
+             */
+            project_id: string | null;
+            name: string;
+            enabled: boolean;
+            trigger: components["schemas"]["AutomationTrigger"];
+            actions: components["schemas"]["AutomationAction"][];
+            /**
+             * Format: uuid
+             * @description The owner or admin the automation runs for: whoever last applied a change to it
+             */
+            run_as_actor_id: string;
+            /**
+             * @description failing when the server switched it off; null while enabled
+             * @enum {string|null}
+             */
+            disabled_reason: "failing" | null;
+            last_failure: {
+                /** Format: date-time */
+                at: string;
+                reason_key: string;
+                /** @description Index of the action that failed, or null when none was reached */
+                action: number | null;
+            } | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A setup playbook as the server embeds it. Text is given as message keys. See specs/playbooks.md. */
+        Playbook: {
+            /** @enum {integer} */
+            playbook_version: 1;
+            /** @description core.<name> for playbooks the server ships */
+            id: string;
+            version: string;
+            name_key: string;
+            description_key: string;
+            questions: {
+                id: string;
+                /** @enum {string} */
+                type: "text" | "text_list" | "boolean" | "choice";
+                label_key: string;
+                help_key?: string;
+                required: boolean;
+                /** @description The answer when none is given */
+                default?: unknown;
+                /** @description For text questions: a regular expression the answer must match */
+                pattern?: string;
+                /** @description For choice questions */
+                options?: {
+                    id: string;
+                    label_key: string;
+                }[];
+            }[];
+            /** @description Manifest ids of apps that suit the playbook */
+            recommended_apps: string[];
+            steps: {
+                /** @description A configuration mutation */
+                mutation: string;
+                version: number;
+                /** @description The args, where {"$answer": id}, {"$t": key} and {"$new": alias} stand for values (specs/playbooks.md) */
+                args: Record<string, never>;
+                when?: {
+                    answer: string;
+                    equals?: unknown;
+                    not_equals?: unknown;
+                };
+                /** @description A text_list question: the step is made once per entry */
+                for_each?: string;
+            }[];
+        };
+        /** @description A playbook as listPlaybooks shows it, with its text in the caller's language. */
+        PlaybookSummary: {
+            id: string;
+            version: string;
+            name: string;
+            description: string;
+            questions: {
+                id: string;
+                /** @enum {string} */
+                type: "text" | "text_list" | "boolean" | "choice";
+                label: string;
+                help?: string;
+                required: boolean;
+                default?: unknown;
+                pattern?: string;
+                options?: {
+                    id: string;
+                    label: string;
+                }[];
+            }[];
+            recommended_apps: string[];
+        };
+        /** @description What renderPlaybook returns. Submit it with createChangeSet, adjusted if needed. */
+        RenderedPlaybook: {
+            playbook_id: string;
+            playbook_version: string;
+            /** @description A title for the change set, in the workspace's default language */
+            title: string;
+            steps: components["schemas"]["ChangeSetStep"][];
+        };
+        /** @description The workspace configuration the caller may see. See specs/config.md. */
+        WorkspaceConfig: {
+            settings: components["schemas"]["WorkspaceSettings"];
+            /**
+             * Format: int64
+             * @description How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.
+             */
+            config_version: number;
+            /** @description Every project the caller can see, archived ones included, ordered by key */
+            projects: {
+                project: components["schemas"]["Project"];
+                /** @description Ordered by position */
+                statuses: components["schemas"]["Status"][];
+                labels: components["schemas"]["Label"][];
+                cycles: components["schemas"]["Cycle"][];
+                releases: components["schemas"]["Release"][];
+                /** @description Explicit project members, sorted by id; see specs/permissions.md */
+                member_actor_ids: string[];
+            }[];
+            /** @description Ordered by key */
+            teams: components["schemas"]["Team"][];
+            /** @description Shared views the caller can see, oldest first. Personal views are left out. */
+            views: components["schemas"]["View"][];
+            /** @description Workspace-wide fields, then the fields of the projects in projects, each ordered by position and id; archived ones included */
+            fields: components["schemas"]["Field"][];
+            /** @description Workspace-wide automations, then those of the projects in projects, each ordered by id (creation order); disabled ones included */
+            automations: components["schemas"]["Automation"][];
+            /** @description Installed apps, ordered by manifest id */
+            apps: {
+                /** Format: uuid */
+                id: string;
+                manifest_id: string;
+                name: string;
+                version: string;
+                granted_scopes: components["schemas"]["OAuthScope"][];
+                /** @description As App.custom_fields */
+                custom_fields: Record<string, never>[];
+            }[];
         };
         /** @description A group of people and agents with the projects they work on. See specs/teams.md. */
         Team: {
@@ -3997,6 +4829,55 @@ export interface components {
             autonomy_level: "propose" | "auto_low_risk" | "auto";
             granted_scopes: components["schemas"]["OAuthScope"][];
             model_hint: string | null;
+            /**
+             * @description Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md) or Automations agent (specs/automations.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
+             * @enum {string}
+             */
+            builtin?: "setup_assistant" | "automations";
+        };
+        /** @description Configuration changes drafted together and applied together. See specs/change-sets.md. */
+        ChangeSet: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            rationale_md: string | null;
+            /** Format: uuid */
+            author_actor_id: string;
+            /**
+             * Format: uuid
+             * @description Null when the author acted for itself.
+             */
+            on_behalf_of_actor_id: string | null;
+            /** @enum {string} */
+            status: "open" | "applied" | "discarded";
+            /** @description The steps in order, with every `{"$new": alias}` replaced by its id. */
+            steps: components["schemas"]["ChangeSetStep"][];
+            /** @description The id the server chose for each alias. */
+            aliases: {
+                [key: string]: string;
+            };
+            evidence?: components["schemas"]["Evidence"];
+            /**
+             * Format: uuid
+             * @description The owner or admin who applied it; null until applied.
+             */
+            applied_by_actor_id: string | null;
+            /** Format: date-time */
+            applied_at: string | null;
+            /** @description The configuration version after it was applied. */
+            applied_config_version: number | null;
+            /**
+             * Format: uuid
+             * @description The applied change set this one undoes, if it was made by revertChangeSet.
+             */
+            reverts_change_set_id: string | null;
+            /** @description Once applied, the steps that undo it, last step first, as revertChangeSet would draft them. Null until applied. */
+            inverse_steps: components["schemas"]["ChangeSetStep"][] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            version: number;
         };
         Proposal: {
             /** Format: uuid */
@@ -4040,7 +4921,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -4676,6 +5557,79 @@ export interface components {
             projects: string[] | null;
             include_events: boolean;
         };
+        /** @description Payload of `change_set.created`. Visible to the author, owners and admins only. */
+        ChangeSetCreatedPayload: {
+            change_set: components["schemas"]["ChangeSet"];
+        };
+        /** @description Payload of `change_set.updated`, with the whole change set after the change. Visible to the author, owners and admins only. */
+        ChangeSetUpdatedPayload: {
+            change_set: components["schemas"]["ChangeSet"];
+        };
+        /** @description Payload of `change_set.discarded`. Visible to the author, owners and admins only. */
+        ChangeSetDiscardedPayload: Record<string, never>;
+        /** @description Payload of `change_set.applied`. Follows the events of every step. Visible to the author, owners and admins only. */
+        ChangeSetAppliedPayload: {
+            /** Format: uuid */
+            applied_by_actor_id: string;
+            /** @description The configuration version after the change set. */
+            config_version: number;
+        };
+        /** @description Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id). */
+        SettingsUpdatedPayload: {
+            settings: components["schemas"]["WorkspaceSettings"];
+            /** @description The changed settings, `{from, to}` each. */
+            changes: {
+                [key: string]: {
+                    from: string;
+                    to: string;
+                };
+            };
+        };
+        /** @description Payload of `field.created`. The subject's project is the field's project, or none for a workspace-wide field. */
+        FieldCreatedPayload: {
+            field: components["schemas"]["Field"];
+        };
+        /** @description Payload of `field.updated`. */
+        FieldUpdatedPayload: {
+            /** @description The changed properties (name, options, position), `{from, to}` each. */
+            changes: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Payload of `field.archived` and `field.unarchived`. */
+        FieldArchivedPayload: {
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Payload of `automation.created`. The subject's project is the automation's project, or none for a workspace-wide automation. */
+        AutomationCreatedPayload: {
+            automation: components["schemas"]["Automation"];
+        };
+        /** @description Payload of `automation.updated`. */
+        AutomationUpdatedPayload: {
+            /** @description The changed properties (name, enabled, trigger, actions, run_as_actor_id, disabled_reason), `{from, to}` each. */
+            changes: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Payload of `automation.deleted`. */
+        AutomationDeletedPayload: Record<string, never>;
+        /** @description Payload of `automation.failed`. The actor is the Automations agent of the person the automation runs for, on that person's behalf, and the event carries the automation's `automation_id`. */
+        AutomationFailedPayload: {
+            /** @description Why the run failed, a message key (specs/automations.md, Failures). */
+            reason_key: string;
+            /** @description The index of the action that failed, or null when none was reached. */
+            action: number | null;
+            /**
+             * Format: int64
+             * @description The seq of the event that triggered the run. It names no item; a reader who may see that event can read it from the feed.
+             */
+            trigger_seq: number;
+        };
         /** @description Payload of `export.ready`. Visible to the exporting actor, owners and admins only. */
         ExportReadyPayload: {
             /**
@@ -4759,7 +5713,7 @@ export interface components {
         };
         EventSubject: {
             /** @enum {string} */
-            kind: "project" | "status" | "label" | "cycle" | "release" | "team" | "view" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "model_provider" | "notification";
+            kind: "project" | "status" | "label" | "cycle" | "release" | "team" | "view" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "settings" | "field" | "automation" | "change_set" | "model_provider" | "notification";
             /** Format: uuid */
             id: string;
             /**
@@ -4803,6 +5757,11 @@ export interface components {
              * @description Present when the event was written by an import, or, with `imported`, brought in by one (specs/export.md).
              */
             import_id?: string;
+            /**
+             * Format: uuid
+             * @description Present when an automation's run caused the event (specs/automations.md).
+             */
+            automation_id?: string;
             /** @description Present and true on an event from an imported document, which item timelines show as history after the item's own events. Its seq, workspace_id and mutation are those of the workspace it came from; it is never in the event feed (specs/export.md). */
             imported?: boolean;
             /** @description The <Type>Payload schema for this type. */
@@ -4856,6 +5815,8 @@ export interface components {
             id: string;
             /** @description Reverse-DNS id from the manifest */
             manifest_id: string;
+            /** @description The manifest name_key resolved through the app's catalogues for the request's Accept-Language (specs/app-manifest.md, Localisation); the manifest id when no catalogue has it. */
+            name: string;
             version: string;
             granted_scopes: components["schemas"]["OAuthScope"][];
             /** Format: date-time */
@@ -4874,6 +5835,22 @@ export interface components {
             } | null;
             /** @description reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current. */
             manifest_problem: string | null;
+            /** @description The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none. */
+            custom_fields: {
+                key: string;
+                /** @enum {string} */
+                type: "string" | "number" | "boolean" | "date" | "url" | "enum";
+                label_key: string;
+                /** @description label_key resolved like App.name; the key when no catalogue has it */
+                label: string;
+                /** @description Present exactly when type is enum */
+                options?: {
+                    value: string;
+                    label_key: string;
+                    /** @description label_key resolved like App.name; the value when no catalogue has it */
+                    label: string;
+                }[];
+            }[];
         };
         /**
          * @description Everything the caller may see in the requested projects at `seq`.
@@ -4892,6 +5869,8 @@ export interface components {
             labels: components["schemas"]["Label"][];
             cycles: components["schemas"]["Cycle"][];
             releases: components["schemas"]["Release"][];
+            /** @description The workspace-wide custom fields, then those of the requested projects, archived ones included. Always sent; optional so that clients accept snapshots from older servers. */
+            fields?: components["schemas"]["Field"][];
             teams: components["schemas"]["Team"][];
             views: components["schemas"]["View"][];
             /** @description The caller's favourites, in order; empty for agents and apps */
@@ -4908,7 +5887,7 @@ export interface components {
          * @description OAuth scope for agents and apps. See specs/app-manifest.md.
          * @enum {string}
          */
-        OAuthScope: "items:read" | "items:write" | "items:propose" | "comments:read" | "comments:write" | "attachments:write" | "projects:read" | "projects:write" | "members:read" | "confidential:read";
+        OAuthScope: "items:read" | "items:write" | "items:propose" | "config:propose" | "comments:read" | "comments:write" | "attachments:write" | "projects:read" | "projects:write" | "members:read" | "confidential:read";
         /**
          * @description The manifest an app serves at its manifest URL. See specs/app-manifest.md.
          *     A manifest_version the host does not know is rejected.
@@ -5578,6 +6557,18 @@ export interface components {
                 };
             };
         };
+        /** @description Change sets */
+        ChangeSetList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    change_sets: components["schemas"]["ChangeSet"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
         /** @description Proposals */
         ProposalList: {
             headers: {
@@ -5628,6 +6619,138 @@ export interface operations {
             200: components["responses"]["ProjectList"];
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    getConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceConfig"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getConfigSchema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The configuration schema */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigSchema"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listPlaybooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Playbooks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        playbooks: components["schemas"]["PlaybookSummary"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    assistSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description The assistant's answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSetupResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            502: components["responses"]["Problem"];
+            504: components["responses"]["Problem"];
+        };
+    };
+    renderPlaybook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playbookId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Answers by question id. Questions left out take their default. */
+                    answers: Record<string, never>;
+                };
+            };
+        };
+        responses: {
+            /** @description The rendered steps */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderedPlaybook"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listViews: {
@@ -5997,6 +7120,76 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listChangeSets: {
+        parameters: {
+            query?: {
+                status?: "open" | "applied" | "discarded";
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ChangeSetList"];
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    getChangeSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                changeSetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A change set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        change_set: components["schemas"]["ChangeSet"];
+                    };
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    previewChangeSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                changeSetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetPreview"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listProposals: {
@@ -6564,6 +7757,8 @@ export interface operations {
                 q?: string;
                 /** @description Only members of this project (the caller must see the project) */
                 project?: string;
+                /** @description Only actors given explicit access to this item with grantItemAccess. Needs the confidential:read scope, and the caller must see the item. */
+                item?: string;
                 /** @description Also list disabled actors */
                 include_disabled?: boolean;
                 /** @description Only these actors, disabled ones included. Ids the caller may not see, or that do not exist, are left out without an error. */
