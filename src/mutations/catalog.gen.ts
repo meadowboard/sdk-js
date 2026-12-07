@@ -57,6 +57,7 @@ export const mutationCatalog = {
   updateWorkspaceSettings: { version: 1, scopes: ["projects:write"], events: ["settings.updated"], commutative: false, risk: "high", reasons: {} },
   createField: { version: 1, scopes: ["projects:write"], events: ["field.created"], commutative: false, risk: "high", reasons: {"field.key_taken":422,"field.limit_reached":422,"project.archived":400,"project.not_found":404} },
   updateField: { version: 1, scopes: ["projects:write"], events: ["field.updated"], commutative: false, risk: "high", reasons: {"field.not_found":404,"field.option_in_use":422,"project.archived":400} },
+  reorderFields: { version: 1, scopes: ["projects:write"], events: ["field.updated"], commutative: false, risk: "high", reasons: {"field.not_found":404,"project.archived":400,"project.not_found":404} },
   archiveField: { version: 1, scopes: ["projects:write"], events: ["field.archived"], commutative: true, risk: "high", reasons: {"field.not_found":404,"project.archived":400} },
   unarchiveField: { version: 1, scopes: ["projects:write"], events: ["field.unarchived"], commutative: true, risk: "high", reasons: {"field.not_found":404,"project.archived":400} },
   createAutomation: { version: 1, scopes: ["projects:write"], events: ["automation.created","actor.created"], commutative: false, risk: "high", reasons: {"automation.action_invalid":422,"automation.limit_reached":422,"filter.invalid":400,"project.archived":400,"project.not_found":404} },
