@@ -4,7 +4,7 @@ import { OptionDefaults } from "typedoc";
 /** API reference for @meadowboard/sdk. Run `pnpm run api-docs`; output goes to docs/api/. */
 /** @type {Partial<import("typedoc").TypeDocOptions>} */
 export default {
-  entryPoints: ["src/index.ts", "src/extsync/index.ts"],
+  entryPoints: ["src/index.ts", "src/extsync/index.ts", "src/devlinks/index.ts"],
   tsconfig: "tsconfig.build.json",
   out: "docs/api",
   name: "@meadowboard/sdk",
