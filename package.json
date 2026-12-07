@@ -16,6 +16,10 @@
     "./extsync": {
       "types": "./dist/extsync/index.d.ts",
       "import": "./dist/extsync/index.js"
+    },
+    "./devlinks": {
+      "types": "./dist/devlinks/index.d.ts",
+      "import": "./dist/devlinks/index.js"
     }
   },
   "files": [
