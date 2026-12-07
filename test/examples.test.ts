@@ -9,6 +9,8 @@ import { run as autoLabel } from "../examples/auto-label.js";
 import { run as findDuplicates } from "../examples/find-duplicates.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
+import { welcomeApp } from "../examples/welcome-app.js";
+import { createWebhookVerifier } from "../src/index.js";
 
 const BASE = "https://example.test/v1";
 const json = (body: unknown, status = 200) =>
@@ -234,5 +236,66 @@ describe("examples", () => {
       });
       await expect(login).rejects.toThrow("state mismatch");
     });
+  });
+
+  it("welcome-app serves its manifest, verifies deliveries and comments once on a new item", async () => {
+    const itemId = "0193c9e2-0000-7000-8000-000000000011";
+    const goneId = "0193c9e2-0000-7000-8000-000000000012";
+    const key = new TextEncoder().encode("a test signing secret, 32 bytes!");
+    const secret = `whsec_${Buffer.from(key).toString("base64")}`;
+    const mutations: any[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const path = new URL(req.url).pathname;
+        if (path === `/v1/items/${itemId}`) {
+          return json({ item: { ...item(1, "App crashes on login"), id: itemId }, attachments: [], links: [] });
+        }
+        if (path === "/v1/mutations") {
+          mutations.push(await req.json());
+          return json({ status: "applied", seq: 2 });
+        }
+        return new Response(JSON.stringify({ status: 404, reason_key: "item.not_found" }), {
+          status: 404,
+          headers: { "Content-Type": "application/problem+json" },
+        });
+      },
+    });
+    const lines: string[] = [];
+    const app = welcomeApp("https://welcome.example.com", { mb, verifier: createWebhookVerifier(secret) }, (l) =>
+      lines.push(l),
+    );
+
+    const manifest = await (await app(new Request("https://welcome.example.com/manifest.json"))).json();
+    expect(manifest).toMatchObject({ id: "com.example.welcome", base_url: "https://welcome.example.com" });
+    const catalogue = await (await app(new Request("https://welcome.example.com/locales/en.json"))).json();
+    expect(catalogue["comment.welcome"]).toBeTruthy();
+
+    const hmacKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const deliver = async (id: string, subject: string, signed = true) => {
+      const body = JSON.stringify({
+        ...event(1, "item.created", "human"),
+        id,
+        subject: { kind: "item", id: subject },
+        payload: { item: { ...item(1, "Whatever the webhook says"), id: subject } },
+      });
+      const ts = String(Math.floor(Date.now() / 1000));
+      const sig = await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode(`${id}.${ts}.${body}`));
+      const headers: Record<string, string> = signed
+        ? { "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": `v1,${Buffer.from(sig).toString("base64")}` }
+        : {};
+      const res = await app(new Request("https://welcome.example.com/hooks/meadowboard", { method: "POST", headers, body }));
+      return res.status;
+    };
+
+    expect(await deliver("0193c9e2-0000-7000-8000-000000000001", itemId, false)).toBe(401);
+    expect(await deliver("0193c9e2-0000-7000-8000-000000000002", itemId)).toBe(204);
+    expect(await deliver("0193c9e2-0000-7000-8000-000000000002", itemId)).toBe(204); // a retry
+    expect(await deliver("0193c9e2-0000-7000-8000-000000000003", goneId)).toBe(204);
+    expect(mutations).toHaveLength(1);
+    expect(mutations[0]).toMatchObject({ name: "addComment", args: { item_id: itemId } });
+    expect(mutations[0].args.body_md).toBe(catalogue["comment.welcome"]);
+    // The title comes from the API, not from the webhook payload.
+    expect(lines).toEqual(["#1 App crashes on login: applied"]);
   });
 });

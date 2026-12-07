@@ -8,6 +8,7 @@ Small programs that run against a Meadowboard server. They read their settings f
 | `MEADOWBOARD_TOKEN` | list-items, follow-events, auto-label, find-duplicates | A bearer token |
 | `MEADOWBOARD_CLIENT_ID`, `MEADOWBOARD_CLIENT_SECRET` | agent-auth | OAuth client credentials of an agent |
 | `MEADOWBOARD_CLIENT_ID` | app-login | Client ID of a public app registered with the redirect URI `http://127.0.0.1/callback` |
+| `WELCOME_BASE_URL`, plus `MEADOWBOARD_CLIENT_ID`, `MEADOWBOARD_CLIENT_SECRET` and `MEADOWBOARD_SIGNING_SECRET` once installed | welcome-app | The `https` address the app is reached at, and the credentials its installation returned |
 
 | Example | Shows |
 |---|---|
@@ -16,6 +17,7 @@ Small programs that run against a Meadowboard server. They read their settings f
 | [`agent-auth.ts`](agent-auth.ts) | Authenticating an agent with the client credentials grant |
 | [`app-login.ts`](app-login.ts) | Signing a person in from a command-line app with the authorization code grant, PKCE and a loopback redirect |
 | [`auto-label.ts`](auto-label.ts) | A small agent: labels new items that match a keyword, using typed event payloads and `mutate` |
+| [`welcome-app.ts`](welcome-app.ts) | A complete installable app: manifest, message catalogue, a webhook that verifies signatures, OAuth client credentials, and a comment on every new item |
 | [`find-duplicates.ts`](find-duplicates.ts) | A triage agent that keeps a person in the loop: finds semantically similar items and proposes "duplicates" links for review with `propose` |
 
 They import `@meadowboard/sdk`, which resolves to this package, so build it first. Node.js 24 runs TypeScript directly:
