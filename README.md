@@ -81,6 +81,28 @@ await propose(mb, "linkItems", { from_item_id, to_item_id, kind: "duplicates" },
 });
 ```
 
+### Syncing with an external tracker
+
+`@meadowboard/sdk/extsync` keeps items in sync with issues in another tracker, such as GitHub or Forgejo, in both directions. Supply a `Tracker` (the tracker's API), a `Store` (where links between items and issues are kept) and `Messages` (the text written on either side), and a `Syncer` does the rest:
+
+```ts
+import { MemoryStore, Syncer } from "@meadowboard/sdk/extsync";
+
+const syncer = new Syncer({
+  client: mb,
+  tracker, // implements issue, createIssue, updateIssue and addComment
+  store: new MemoryStore(), // use durable storage in production
+  messages,
+  routes: [{ projectId, container: "acme/app", importIssues: true }],
+  app: "com.example.tracker",
+});
+void syncer.run(signal); // pushes Meadowboard's changes to the tracker
+// From a verified tracker webhook:
+void syncer.issueChanged("acme/app#12");
+```
+
+Meadowboard's changes are pushed to the issue. The tracker's changes come back as proposals for a person to review, and new open issues as proposed items when the route sets `importIssues`. Comments are copied both ways. Statuses map through their category: done and cancelled items are closed issues.
+
 ### Webhooks
 
 Verify each delivery against the raw request body before parsing it:
