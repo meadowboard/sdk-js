@@ -546,7 +546,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List the mutations this server accepts, with their policy
+         * @description Every named mutation with the versions, scopes and actor kinds it
+         *     accepts, its risk, and whether it changes configuration, as
+         *     x-meadowboard-mutation declares them. The same for every workspace
+         *     on a server version. Clients use it, for example, to ask the person
+         *     before a high-risk change an app requests (specs/app-bridge.md).
+         *     Any signed-in caller may read it. See specs/mutations/README.md.
+         */
+        get: operations["listMutations"];
         put?: never;
         /**
          * Submit one named mutation (all writes go through here)
@@ -862,6 +871,78 @@ export interface paths {
          * @description Events that occurred while the subscription was disabled are not delivered; read them from the pull feed. See specs/webhooks.md.
          */
         post: operations["enableWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the app tools the caller may call
+         * @description The MCP tools of installed apps (specs/app-manifest.md, MCP tool
+         *     calls), named as the MCP server exposes them: the tools of apps whose
+         *     granted scopes the caller all has (a session has every scope), so
+         *     calling an app can't do more than the caller could do itself. Apps
+         *     see none. Descriptions are resolved for Accept-Language like
+         *     App.name.
+         */
+        get: operations["listAppTools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-tools/{toolName}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Call an app tool
+         * @description Validates the arguments against the tool's input_schema, forwards
+         *     the call to the app as a signed POST and returns the app's result,
+         *     which is untrusted content. The call records no event. Who may call a
+         *     tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+         */
+        post: operations["callAppTool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apps/{appId}/ui": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render an app's declarative UI slot
+         * @description Calls the slot's endpoint on the app for the signed-in person and
+         *     returns the cleaned tree to render. Clients never call app endpoints
+         *     themselves. A button posts its action here and gets the next tree.
+         *     Only people signed in with a session may call it. Rendering changes
+         *     nothing and records no event. See specs/app-manifest.md (Declarative UI).
+         */
+        post: operations["renderAppUi"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1894,8 +1975,8 @@ export interface components {
         };
         /** @description How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending. */
         ItemOrder: {
-            /** @enum {string} */
-            field: "rank" | "priority" | "due_on" | "start_on" | "estimate" | "created_at" | "updated_at" | "number";
+            /** @description A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field). */
+            field: string;
             /**
              * @default asc
              * @enum {string}
@@ -2036,7 +2117,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2867,6 +2948,8 @@ export interface components {
         /** @description Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md. */
         UpdateWorkspaceSettingsArgs: {
             fields: {
+                /** @description What people call the workspace, 1 to 100 characters on one line once trimmed; null clears it. */
+                name?: string | null;
                 /** @description A BCP 47 language tag such as en, cs or pt-BR. */
                 default_locale?: string;
                 /** @description An IANA time zone such as Europe/Prague. */
@@ -2929,6 +3012,16 @@ export interface components {
                 position?: number;
             };
         };
+        /** @description Put the fields of one scope in a new order. See specs/mutations/reorderFields.md. */
+        ReorderFieldsArgs: {
+            /**
+             * Format: uuid
+             * @description The project whose fields to reorder. Absent or null for the workspace-wide fields.
+             */
+            project_id?: string | null;
+            /** @description Fields of the scope, archived ones allowed, in their new order. They come first; the scope's other fields follow in their current order. */
+            field_ids: string[];
+        };
         /** @description Create an automation for the workspace or one project. See specs/mutations/createAutomation.md. */
         CreateAutomationArgs: {
             /**
@@ -2986,6 +3079,7 @@ export interface components {
             /** @description Why the changes are proposed, for the reviewer. */
             rationale_md?: string;
             steps: components["schemas"]["ChangeSetStep"][];
+            source?: components["schemas"]["ChangeSetSource"];
         };
         /** @description Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md. */
         UpdateChangeSetArgs: {
@@ -2999,6 +3093,8 @@ export interface components {
                 rationale_md?: string | null;
                 /** @description Replaces every step. Aliases already in the change set keep their ids. */
                 steps?: components["schemas"]["ChangeSetStep"][];
+                /** @description Replaces the source; null clears it. */
+                source?: components["schemas"]["ChangeSetSource"] | null;
             };
         };
         /** @description Drop an open change set without applying it. See specs/mutations/discardChangeSet.md. */
@@ -3055,6 +3151,8 @@ export interface components {
             status: "ok" | "rejected";
             /** @description Why the step would be rejected; null when it would succeed. */
             reason_key: string | null;
+            /** @description The rejection in words, in the language Accept-Language asks for, as a problem's title is; null when the step would succeed. */
+            title: string | null;
             /** @description The JSON pointer into the step's args a rejection is about, if any. */
             detail: string | null;
             /** @description The step's mutation is not reversible (`config.reversible` is false), so reverting the change set cannot undo everything it does. */
@@ -3062,11 +3160,24 @@ export interface components {
             /** @description How many items the step would change, for example by moving them off a deleted status. */
             items_affected: number;
             /** @description The configuration events the step would record, in order, with the payloads they would carry. Item events are counted in items_affected instead. */
-            effects: {
-                type: string;
-                subject: components["schemas"]["EventSubject"];
-                payload: Record<string, never>;
-            }[];
+            effects: components["schemas"]["ChangeSetEffect"][];
+        };
+        /** @description A configuration event a change set step records, with its payload. */
+        ChangeSetEffect: {
+            type: string;
+            subject: components["schemas"]["EventSubject"];
+            payload: Record<string, never>;
+        };
+        /** @description What one step did when its change set was applied, as its preview reports it. See specs/change-sets.md, Apply. */
+        ChangeSetAppliedStep: {
+            index: number;
+            name: string;
+            /** @description The step's mutation is not reversible, so reverting the change set cannot undo everything it did. */
+            irreversible: boolean;
+            /** @description How many items the step changed. */
+            items_affected: number;
+            /** @description The configuration events the step recorded, in order, with their payloads. Item events are counted in items_affected instead. */
+            effects: components["schemas"]["ChangeSetEffect"][];
         };
         /** @description Apply every step of an open change set at once. See specs/mutations/applyChangeSet.md. */
         ApplyChangeSetArgs: {
@@ -3300,6 +3411,8 @@ export interface components {
                 proposal_decided?: boolean;
                 commented?: boolean;
                 status_changed?: boolean;
+                change_set_waiting?: boolean;
+                change_set_decided?: boolean;
             };
         };
         CreateItemMutation: components["schemas"]["MutationEnvelope"] & {
@@ -3991,6 +4104,19 @@ export interface components {
              */
             name: "updateField";
         };
+        ReorderFieldsMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "reorderFields";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ReorderFieldsArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "reorderFields";
+        };
         ArchiveFieldMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "archiveField";
@@ -4328,6 +4454,26 @@ export interface components {
              */
             via_app?: string;
         };
+        /** @description A named mutation's x-meadowboard-mutation policy, as listMutations returns it. */
+        MutationPolicy: {
+            name: string;
+            versions: number[];
+            /** @description Every scope the caller needs */
+            scopes: string[];
+            /** @description The actor kinds that may submit it */
+            actors: ("human" | "agent" | "app")[];
+            /** @enum {string} */
+            risk: "low" | "high";
+            /** @description Agents below the needed autonomy get a proposal instead of a rejection */
+            proposable: boolean;
+            /** @description Set for mutations that change workspace configuration; null otherwise. */
+            config: {
+                kind: string;
+                /** @enum {string} */
+                op: "create" | "update" | "delete" | "member";
+                reversible: boolean;
+            } | null;
+        };
         /** @description What the client based the mutation on, for the three-way check. Omit for last-writer-wins. */
         MutationBase: {
             /** @description The `version` of the target item the client saw. Changes the same actor made for the same principal since then never conflict. */
@@ -4372,7 +4518,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -4520,6 +4666,8 @@ export interface components {
         };
         /** @description Workspace-wide settings. See specs/config.md, Settings. */
         WorkspaceSettings: {
+            /** @description What people call the workspace; null until it is named. Clients show the host name meanwhile. */
+            name: string | null;
             /** @description BCP 47 language tag the workspace uses where no person's language applies, for example names a setup playbook creates. Default en. */
             default_locale: string;
             /** @description IANA time zone the workspace plans in, for example Europe/Prague. Default UTC. */
@@ -4681,6 +4829,13 @@ export interface components {
                 }[];
             }[];
             recommended_apps: string[];
+        };
+        /** @description The playbook and answers a change set's steps were rendered from, as its author records them. Not checked against the playbook; the steps are what is reviewed. See specs/change-sets.md, Source. */
+        ChangeSetSource: {
+            playbook_id: string;
+            playbook_version: string;
+            /** @description Answers by question id, as given to renderPlaybook */
+            answers: Record<string, never>;
         };
         /** @description What renderPlaybook returns. Submit it with createChangeSet, adjusted if needed. */
         RenderedPlaybook: {
@@ -4857,6 +5012,8 @@ export interface components {
                 [key: string]: string;
             };
             evidence?: components["schemas"]["Evidence"];
+            /** @description The playbook and answers the steps were rendered from, if the author recorded them. */
+            source: components["schemas"]["ChangeSetSource"] | null;
             /**
              * Format: uuid
              * @description The owner or admin who applied it; null until applied.
@@ -4873,6 +5030,8 @@ export interface components {
             reverts_change_set_id: string | null;
             /** @description Once applied, the steps that undo it, last step first, as revertChangeSet would draft them. Null until applied. */
             inverse_steps: components["schemas"]["ChangeSetStep"][] | null;
+            /** @description Once applied, what each step did, in step order, kept from the run that applied it. Null until applied, and for change sets applied before servers kept it. */
+            applied_steps: components["schemas"]["ChangeSetAppliedStep"][] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -4908,7 +5067,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "commented" | "status_changed";
+            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "commented" | "status_changed" | "change_set_waiting" | "change_set_decided";
             event: components["schemas"]["Event"];
             /** Format: uuid */
             item_id: string | null;
@@ -5566,22 +5725,27 @@ export interface components {
             change_set: components["schemas"]["ChangeSet"];
         };
         /** @description Payload of `change_set.discarded`. Visible to the author, owners and admins only. */
-        ChangeSetDiscardedPayload: Record<string, never>;
+        ChangeSetDiscardedPayload: {
+            /** @description The change set's title when it was discarded. Absent from events recorded before it was added. */
+            title?: string;
+        };
         /** @description Payload of `change_set.applied`. Follows the events of every step. Visible to the author, owners and admins only. */
         ChangeSetAppliedPayload: {
             /** Format: uuid */
             applied_by_actor_id: string;
             /** @description The configuration version after the change set. */
             config_version: number;
+            /** @description The change set's title when it was applied. Absent from events recorded before it was added. */
+            title?: string;
         };
         /** @description Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id). */
         SettingsUpdatedPayload: {
             settings: components["schemas"]["WorkspaceSettings"];
-            /** @description The changed settings, `{from, to}` each. */
+            /** @description The changed settings, `{from, to}` each. Only name can be null. */
             changes: {
                 [key: string]: {
-                    from: string;
-                    to: string;
+                    from: string | null;
+                    to: string | null;
                 };
             };
         };
@@ -5691,6 +5855,8 @@ export interface components {
                 proposal_decided: boolean;
                 commented: boolean;
                 status_changed: boolean;
+                change_set_waiting: boolean;
+                change_set_decided: boolean;
             };
         };
         /** @description Payload of `notification.preferences_changed`. Delivered only to the person. */
@@ -5851,6 +6017,50 @@ export interface components {
                     label: string;
                 }[];
             }[];
+            /** @description The locales the app's manifest lists, always including en. Clients choose the iframe's mb_locale from them (specs/app-bridge.md). */
+            locales: string[];
+            ui: components["schemas"]["AppUi"];
+        };
+        /** @description The UI slots the installed manifest declares, as clients load them (specs/app-manifest.md). Labels are resolved like App.name. */
+        AppUi: {
+            item_side_panel: components["schemas"]["AppUiSurface"] | null;
+            /** @description In manifest order; empty when there are none. */
+            item_actions: components["schemas"]["AppUiAction"][];
+            settings_page: components["schemas"]["AppUiSurface"] | null;
+            attachment_source: {
+                label_key: string;
+                /** @description label_key resolved like App.name; the app's name when no catalogue has it */
+                label: string;
+                /**
+                 * Format: uri
+                 * @description The manifest picker_url, resolved against base_url
+                 */
+                picker_url: string;
+            } | null;
+        };
+        /** @description A UI slot as clients load it. An iframe slot has its url resolved against the manifest base_url. A declarative slot has no url: the server calls its endpoint, which clients never see. */
+        AppUiSurface: {
+            /** @enum {string} */
+            mode: "declarative" | "iframe";
+            /**
+             * Format: uri
+             * @description Iframe slots only; null for declarative ones
+             */
+            url: string | null;
+            /**
+             * @description The dialog size for item actions; medium when the manifest gives none
+             * @enum {string}
+             */
+            size: "small" | "medium" | "large";
+            /** @description Whether the iframe sandbox adds allow-same-origin */
+            allow_same_origin: boolean;
+        };
+        /** @description An item action, with its label. */
+        AppUiAction: components["schemas"]["AppUiSurface"] & {
+            id: string;
+            label_key: string;
+            /** @description label_key resolved like App.name; the action id when no catalogue has it */
+            label: string;
         };
         /**
          * @description Everything the caller may see in the requested projects at `seq`.
@@ -6025,6 +6235,50 @@ export interface components {
             tone?: "neutral" | "info" | "success" | "warning" | "danger";
             /** @description card, list */
             children?: components["schemas"]["AppUiNode"][];
+        };
+        /** @description Which declarative slot to render, and the button pressed, if any. item_id goes with the item slots and action_id with item_action only. */
+        AppUiRenderRequest: {
+            /** @enum {string} */
+            slot: "item_side_panel" | "item_action" | "settings_page";
+            /** @description The item action, for item_action */
+            action_id?: string;
+            /**
+             * Format: uuid
+             * @description The item, for item_side_panel and item_action
+             */
+            item_id?: string;
+            /** @description The action of the button the person pressed; left out for the first render */
+            action?: string;
+        };
+        AppUiRender: {
+            tree: components["schemas"]["AppUiNode"];
+        };
+        AppTool: {
+            /** @description <mcp_tool_prefix>__<tool>, as the MCP server exposes it */
+            name: string;
+            /** Format: uuid */
+            app_id: string;
+            /** @description The tool name in the manifest */
+            tool: string;
+            /** @description description_key resolved like App.name; the tool name when no catalogue has it */
+            description: string;
+            /** @description The manifest's JSON Schema for the arguments */
+            input_schema: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description An MCP tool result from an app: text and resource_link content blocks as the app sent them (other block types are dropped), its structuredContent when it is an object, and isError. */
+        AppToolResult: {
+            content: ({
+                /** @enum {string} */
+                type: "text" | "resource_link";
+            } & {
+                [key: string]: unknown;
+            })[];
+            structuredContent?: {
+                [key: string]: unknown;
+            };
+            isError: boolean;
         };
         /**
          * @description One message between the host and an app iframe. See specs/app-bridge.md.
@@ -7241,6 +7495,29 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    listMutations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The mutation catalogue, sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        mutations: components["schemas"]["MutationPolicy"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
     submitMutation: {
         parameters: {
             query?: never;
@@ -7740,6 +8017,152 @@ export interface operations {
             };
             /** @description app.not_found, or app.no_webhook when the manifest declares no webhook */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAppTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description App tools in app then manifest order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tools: components["schemas"]["AppTool"][];
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    callAppTool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description AppTool.name */
+                toolName: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    arguments: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The app's result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppToolResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            /** @description app_tool.not_found: no such tool, or the caller may not call it */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app_tool.args_invalid (detail points at the first invalid argument), or app.secret_key_missing */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app_tool.failed: the app could not be reached in time, did not answer 200, or answered with something other than a tool result */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renderAppUi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The app actor id (App.id) */
+                appId: components["parameters"]["appId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppUiRenderRequest"];
+            };
+        };
+        responses: {
+            /** @description The tree to render */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppUiRender"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            /** @description permission.denied: not a person signed in with a session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app.not_found, app.ui_not_found when the app has no declarative UI for the slot, or item.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app.secret_key_missing: the server has no secret key to sign the call with */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description app.ui_failed: the app could not be reached, did not answer 200, or answered with an invalid tree */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
