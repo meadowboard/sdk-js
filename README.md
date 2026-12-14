@@ -1,20 +1,54 @@
-# @meadowboard/sdk
+<p align="center">
+  <a href="https://meadowboard.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meadowboard/.github/main/profile/meadowboard-logo-dark.svg">
+      <img src="https://raw.githubusercontent.com/meadowboard/.github/main/profile/meadowboard-logo-light.svg" alt="Meadowboard" width="300">
+    </picture>
+  </a>
+</p>
 
-TypeScript SDK for the Meadowboard API, generated from the published specs.
+<p align="center">
+  <strong>The TypeScript SDK for Meadowboard.</strong> A typed client generated from the specs, with helpers for<br>
+  mutations, the event feed, webhooks, OAuth and two-way sync with other trackers.
+</p>
 
-Meadowboard is an open-source, agent-native project tracker: agents and apps work through one public API and MCP, and people supervise in a fast, accessible, local-first web client.
+<p align="center">
+  <a href="#readme"><img src="https://img.shields.io/badge/status-pre--release-c2410c" alt="Status: pre-release"></a>
+  <a href="https://github.com/meadowboard/sdk-js/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/meadowboard/sdk-js/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/npm-not%20published%20yet-lightgrey" alt="npm: not published yet"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+</p>
 
-> **Pre-alpha.** The API is a draft and will change. Not for production.
+<p align="center">
+  <a href="https://meadowboard.com">Website</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/guide.md">Guide</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
-## Install
+> [!WARNING]
+> **Meadowboard isn't stable yet.** There is no supported release, and the API, the data model and everything built on them can still change in breaking ways from one commit to the next. Please don't trust it with work you can't afford to lose. Trying it out and telling us what breaks is very welcome.
+
+## What's in here
+
+Meadowboard is an open-source project tracker built for teams where coding agents do much of the work. Agents and apps go through one public API and an MCP server, and people supervise in a local-first web client. This SDK is how a TypeScript program, an agent or an app, talks to that API. It runs in Node.js 22+, Deno, Bun and browsers, and its only runtime dependency is [openapi-fetch](https://github.com/openapi-ts/openapi-typescript/tree/main/packages/openapi-fetch).
+
+| Import | What it does |
+|---|---|
+| `@meadowboard/sdk` | The client, with paths and bodies type-checked against the OpenAPI document, plus `mutate` and `propose`, `EventFeed`, webhook verification and OAuth |
+| `@meadowboard/sdk/extsync` | Keeps items and issues in another tracker, such as GitHub or Forgejo, in sync in both directions |
+| `@meadowboard/sdk/devlinks` | Links pull requests, branches and commits on a code forge to the items they name |
+
+## Quick start
+
+The package isn't on npm yet. Until it is, build it from source and install it from the folder:
 
 ```sh
-npm install @meadowboard/sdk
+git clone https://github.com/meadowboard/sdk-js.git
+cd sdk-js && pnpm install && pnpm build && cd ..
+npm install ./sdk-js     # in your own project
 ```
-
-Works in Node.js 22+, Deno, Bun and browsers. The only runtime dependency is [openapi-fetch](https://github.com/openapi-ts/openapi-typescript/tree/main/packages/openapi-fetch).
-
-## Use
 
 ```ts
 import { createClient, MeadowboardProblem, unwrap } from "@meadowboard/sdk";
@@ -35,137 +69,40 @@ try {
 }
 ```
 
-Errors are `MeadowboardProblem`: match on `reasonKey`, and include `requestId` in bug reports so operators can find the request in the server logs (the error message already contains it).
+Errors are `MeadowboardProblem`: match on `reasonKey`, and include `requestId` in bug reports so operators can find the request in the server logs (the error message already contains it). Schema types are exported as `Schemas`, for example `Schemas["Item"]`, and `paginate` iterates over every item of a paginated list.
 
-Paths, parameters and bodies are type-checked against the OpenAPI document. Schema types are exported as `Schemas`, for example `Schemas["Item"]`. `paginate` iterates over every item of a paginated list, following `next_cursor`. `EventFeed` follows the event feed and the OAuth helpers authenticate agents and apps; see [`examples/`](https://github.com/meadowboard/sdk-js/tree/main/examples) for runnable programs.
+Where to go next:
 
-### Events
+- **[The guide](docs/guide.md)**: events, mutations, proposals, tracker sync, forge links and webhooks, each with a short example.
+- **[`examples/`](https://github.com/meadowboard/sdk-js/tree/main/examples)**: complete programs, from listing items to an installable app.
+- **API reference**: every export has TSDoc comments, so your editor shows them on hover. `pnpm run api-docs` builds the full reference into `docs/api/`.
 
-`EventFeed` follows the event feed. `isKnownEvent` narrows an event so its payload is typed by its `type`:
-
-```ts
-import { EventFeed, isKnownEvent } from "@meadowboard/sdk";
-
-const feed = new EventFeed(mb, { after: savedCursor });
-for await (const ev of feed) {
-  if (!isKnownEvent(ev)) continue; // a newer server can send types this SDK does not know
-  if (ev.type === "item.updated" && ev.payload.changes.title) {
-    console.log(`renamed to ${ev.payload.changes.title.to}`);
-  }
-  await save(feed.cursor);
-}
-```
-
-### Mutations
-
-Every change is a named mutation. `mutate` type-checks the args against the specs and retries safely:
-
-```ts
-import { mutate } from "@meadowboard/sdk";
-
-const result = await mutate(mb, "setStatus", { item_id, status_id }, { baseItemVersion: item.version });
-if (result.status === "proposed") {
-  // a person will review the change
-}
-```
-
-`mutationCatalog` lists each mutation's version, required scopes and events.
-
-To ask a person to review a change instead of applying it, `propose` wraps the mutation in a `createProposal` (the token needs `items:propose`):
-
-```ts
-import { propose } from "@meadowboard/sdk";
-
-await propose(mb, "linkItems", { from_item_id, to_item_id, kind: "duplicates" }, {
-  rationale: "Same crash and stack trace as #12.",
-});
-```
-
-### Syncing with an external tracker
-
-`@meadowboard/sdk/extsync` keeps items in sync with issues in another tracker, such as GitHub or Forgejo, in both directions. Supply a `Tracker` (the tracker's API), a `Store` (where links between items and issues are kept) and `Messages` (the text written on either side), and a `Syncer` does the rest:
-
-```ts
-import { MemoryStore, Syncer } from "@meadowboard/sdk/extsync";
-
-const syncer = new Syncer({
-  client: mb,
-  tracker, // implements issue, createIssue, updateIssue and addComment
-  store: new MemoryStore(), // use durable storage in production
-  messages,
-  routes: [{ projectId, container: "acme/app", importIssues: true }],
-  app: "com.example.tracker",
-});
-void syncer.run(signal); // pushes Meadowboard's changes to the tracker
-// From a verified tracker webhook:
-void syncer.issueChanged("acme/app#12");
-```
-
-Meadowboard's changes are pushed to the issue. The tracker's changes come back as proposals for a person to review, and new open issues as proposed items when the route sets `importIssues`. Comments are copied both ways. Statuses map through their category: done and cancelled items are closed issues.
-
-### Linking pull requests, branches and commits
-
-`@meadowboard/sdk/devlinks` links pull requests, branches and commits on a code forge, such as GitHub or Forgejo, to the items they name, as `MDW-12` does in `feature/mdw-12-login`. Report what the forge tells you; when a merged pull request says it closes an item ("Fixes MDW-12"), the `Linker` proposes moving the item to done, with the pull request as evidence:
-
-```ts
-import { Linker } from "@meadowboard/sdk/devlinks";
-
-const linker = new Linker({
-  client: mb, // a token with items:read, projects:read and items:propose
-  store, // implements putDevLink and devLinks
-  messages: { mergedRationale: (pr) => `Merged in ${pr.url}.` },
-});
-// From verified forge webhooks:
-await linker.pullRequest({ repository: "acme/app", number: 5, url, title, body, branch, state: "merged" });
-await linker.branchCreated("acme/app", "feature/mdw-12-login", branchUrl);
-await linker.commits([{ repository: "acme/app", sha, url: commitUrl, message }]);
-```
-
-Only items the token can see are linked.
-
-### Webhooks
-
-Verify each delivery against the raw request body before parsing it:
-
-```ts
-import { createWebhookVerifier, WebhookVerificationError } from "@meadowboard/sdk";
-
-const verifier = createWebhookVerifier(process.env.MEADOWBOARD_WEBHOOK_SECRET!); // "whsec_..."
-
-export async function handle(req: Request): Promise<Response> {
-  const body = await req.text();
-  try {
-    const id = await verifier.verify(req.headers, body); // deduplicate by id
-    const event = JSON.parse(body);
-    // ...
-    return new Response(null, { status: 204 });
-  } catch (e) {
-    if (e instanceof WebhookVerificationError) return new Response(null, { status: 401 });
-    throw e;
-  }
-}
-```
-
-During a secret rotation, pass both secrets: `createWebhookVerifier([current, previous])`.
-
-## API reference
-
-Every export has TSDoc comments, so editors show them on hover. To browse the full reference as HTML, run `pnpm run api-docs` and open `docs/api/index.html`. CI builds it with warnings treated as errors, so broken `{@link}` references fail the build.
-
-## How the client is generated
-
-The API contract lives in [`specs/`](https://github.com/meadowboard/server/tree/main/specs) in `meadowboard/server` and is released on `specs-vX.Y.Z` tags. `SPECS_VERSION` pins the specs release (or commit) this SDK is built from.
-
-`src/gen/schema.ts` is generated with [openapi-typescript](https://openapi-ts.dev). Never edit it by hand.
+## Development
 
 ```sh
+pnpm install
+pnpm typecheck
+pnpm test
 pnpm generate          # fetch the pinned specs and regenerate src/gen
 pnpm check-generated   # fail if src/gen is out of date (runs in CI)
-pnpm test
 ```
 
-An hourly `regenerate` workflow checks `meadowboard/server` for a newer `specs-v*` release. When it finds one, it opens a pull request from `specs/update` that bumps `SPECS_VERSION` and regenerates the types, and reports CI on it. It can also be run by hand from the Actions tab, optionally with a specific version. To do it locally, change `SPECS_VERSION`, run `pnpm generate` and commit the result.
+`src/gen` is generated from the specs release pinned in `SPECS_VERSION`, so never edit it by hand. A workflow opens a pull request whenever a new specs release appears; [docs/generating.md](docs/generating.md) explains how.
+
+## Contributing
+
+You don't need anyone's permission to start. Some good ways in:
+
+- **Report something.** A bug, a type that's wrong or too loose, an example that doesn't run: [open an issue](https://github.com/meadowboard/sdk-js/issues/new). Security problems go through [SECURITY.md](SECURITY.md) instead, never a public issue.
+- **Fix something.** Small pull requests get reviewed fastest. For anything bigger, open an issue first so we can agree on the approach. Behaviour the API defines changes in the [specs](https://github.com/meadowboard/server/tree/main/specs) first, and reaches this SDK through regeneration.
+- **Add an example.** A short program that solves a real problem helps the next person more than another paragraph here.
+
+Before your first pull request, read [CONTRIBUTING.md](CONTRIBUTING.md). Two things matter from the start: every commit is signed off under the [DCO](https://developercertificate.org/) (`git commit -s`) and [signed](CONTRIBUTING.md#signed-commits) with a GPG or SSH key so GitHub shows it as Verified, and [AGENTS.md](AGENTS.md) holds the architecture rules, which apply to people and coding agents alike. Everyone taking part follows the [code of conduct](https://github.com/meadowboard/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 
-Apache License 2.0.
+[Apache License 2.0](LICENSE). Every feature is open source; nothing is held back for a paid edition.
+
+---
+
+<sub>Meadowboard lives in several repositories: <a href="https://github.com/meadowboard/server">server</a> · <a href="https://github.com/meadowboard/web">web</a> · <a href="https://github.com/meadowboard/sdk-go">sdk-go</a> · <b>sdk-js</b> · <a href="https://github.com/meadowboard/app-github">app-github</a> · <a href="https://github.com/meadowboard/app-forgejo">app-forgejo</a> · <a href="https://github.com/meadowboard/app-triage">app-triage</a></sub>
