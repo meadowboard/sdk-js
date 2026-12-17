@@ -1,16 +1,22 @@
 name: release
 
-# Publishes the version in package.json to npm with provenance through npm trusted publishing
-# (no token), then tags the commit and publishes a GitHub release with generated notes.
-# npm can only trust a workflow for a package that already exists, so the very first publish
-# uses a short-lived NPM_TOKEN secret instead; delete it once trusted publishing is set up.
+# Cuts a release of @meadowboard/sdk from the tip of main. The version follows
+# from the Conventional Commits since the last release, the notes are the
+# ones GitHub generates (every pull request with its author, new contributors
+# and the full changelog link). The package goes to npm with provenance
+# through npm trusted publishing (no token), and the same tarball is attached
+# to the GitHub release. See docs/releasing.md.
 on:
   workflow_dispatch:
     inputs:
-      prerelease:
-        description: Mark the GitHub release as a pre-release (true until v1)
+      version:
+        description: Release this version instead of the computed one, such as 1.0.0 or 0.4.0-rc.1
+        type: string
+        required: false
+      dry_run:
+        description: Only work out the version and the notes
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -20,40 +26,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
+  plan:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      previous: ${{ steps.plan.outputs.previous }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v5
-      - name: Only from main, with a version that is not released yet
-        id: version
+        with:
+          fetch-depth: 0
+      - name: Work out the version and the notes
+        id: plan
         env:
-          REF: ${{ github.ref }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          [ "$REF" = refs/heads/main ] || { echo "::error::Run the release from main."; exit 1; }
-          version="$(node -p 'require("./package.json").version')"
-          echo "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$' \
-            || { echo "::error::package.json version $version is not a semantic version."; exit 1; }
-          [ "$version" != 0.0.0 ] || { echo "::error::Set the version in package.json first."; exit 1; }
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" >/dev/null 2>&1; then
-            echo "::error::v$version is already tagged."; exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          VERSION: ${{ inputs.version }}
+        run: scripts/release/plan.sh --prefix v --version "$VERSION" >> "$GITHUB_OUTPUT"
 
-  ci:
-    needs: check
-    uses: ./.github/workflows/ci.yml
-    with:
-      ref: ${{ github.sha }}
-
-  publish:
-    needs: [check, ci]
+  release:
+    needs: plan
+    if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      PREVIOUS: ${{ needs.plan.outputs.previous }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -65,22 +68,25 @@ jobs:
       - name: Use an npm that supports trusted publishing
         run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - name: Build and pack
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          pnpm build
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Create the draft release
+        run: |
+          scripts/release/release-notes.sh "$TAG" "$GITHUB_SHA" ${PREVIOUS:+"$PREVIOUS"} > "$RUNNER_TEMP/notes.md"
+          flags=()
+          [[ "$PRERELEASE" == true ]] && flags+=(--prerelease)
+          gh release create "$TAG" "$RUNNER_TEMP"/*.tgz --draft --target "$GITHUB_SHA" \
+            --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
       - name: Publish to npm with provenance
         env:
-          VERSION: ${{ needs.check.outputs.version }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # Empty: npm authenticates through trusted publishing.
+          NODE_AUTH_TOKEN: ""
         run: |
-          tag=latest
-          case "$VERSION" in *-*) tag=next ;; esac
-          npm publish --provenance --access public --tag "$tag"
-      - name: Tag and publish the GitHub release
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-          PRERELEASE: ${{ inputs.prerelease }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          flags=()
-          [ "$PRERELEASE" = true ] && flags+=(--prerelease)
-          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "v$VERSION" --generate-notes "${flags[@]}"
+          dist_tag=latest
+          [[ "$PRERELEASE" == true ]] && dist_tag=next
+          npm publish "$RUNNER_TEMP"/*.tgz --provenance --access public --tag "$dist_tag"
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false
