@@ -64,9 +64,14 @@ export interface EventPayloads {
   "member.role_changed": Schemas["MemberRoleChangedPayload"];
   "model_provider.removed": Schemas["ModelProviderRemovedPayload"];
   "model_provider.updated": Schemas["ModelProviderUpdatedPayload"];
+  "notification.archived": Schemas["NotificationArchivedPayload"];
   "notification.created": Schemas["NotificationCreatedPayload"];
   "notification.preferences_changed": Schemas["NotificationPreferencesChangedPayload"];
   "notification.read": Schemas["NotificationReadPayload"];
+  "notification.snoozed": Schemas["NotificationSnoozedPayload"];
+  "notification.unarchived": Schemas["NotificationUnarchivedPayload"];
+  "notification.unread": Schemas["NotificationUnreadPayload"];
+  "notification.unsnoozed": Schemas["NotificationUnsnoozedPayload"];
   "preferences.changed": Schemas["PreferencesChangedPayload"];
   "project.archived": Schemas["ProjectArchivedPayload"];
   "project.created": Schemas["ProjectCreatedPayload"];
@@ -159,9 +164,14 @@ export const eventTypes = [
   "member.role_changed",
   "model_provider.removed",
   "model_provider.updated",
+  "notification.archived",
   "notification.created",
   "notification.preferences_changed",
   "notification.read",
+  "notification.snoozed",
+  "notification.unarchived",
+  "notification.unread",
+  "notification.unsnoozed",
   "preferences.changed",
   "project.archived",
   "project.created",

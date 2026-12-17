@@ -1439,7 +1439,7 @@ export interface paths {
         };
         /**
          * List the caller's notifications, newest first
-         * @description Humans only. See specs/notifications.md.
+         * @description Humans only. Archived notifications and snoozed ones that are not due yet are left out. See specs/notifications.md.
          */
         get: operations["listNotifications"];
         put?: never;
@@ -1902,7 +1902,7 @@ export interface components {
              */
             today?: string;
             /**
-             * @description Include items of archived projects.
+             * @description Include archived items and the items of archived projects.
              * @default false
              */
             include_archived: boolean;
@@ -2055,6 +2055,11 @@ export interface components {
             confidential: boolean;
             /** Format: date-time */
             embargo_until: string | null;
+            /**
+             * Format: date-time
+             * @description When the item was archived (archiveItem); null while it is not. Lists leave archived items out unless asked.
+             */
+            archived_at: string | null;
             version: number;
             /** Format: uuid */
             created_by_actor_id: string;
@@ -2117,7 +2122,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2352,6 +2357,22 @@ export interface components {
         };
         /** @description Delete an item. See specs/mutations/deleteItem.md. */
         DeleteItemArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+        };
+        /** @description Archive an item. See specs/mutations/archiveItem.md. */
+        ArchiveItemArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+        };
+        /** @description Restore an archived item. See specs/mutations/unarchiveItem.md. */
+        UnarchiveItemArgs: {
             /**
              * Format: uuid
              * @description The item.
@@ -2934,6 +2955,8 @@ export interface components {
             proposal_id: string;
             /** @description Optional note to the proposer. */
             note_md?: string;
+            /** @description The proposed mutation's args as the reviewer edited them, applied instead of the proposed ones. Validated as that mutation's args; they must name the same project and item as the proposal. */
+            args?: Record<string, never>;
         };
         /** @description Reject an open proposal. See specs/mutations/rejectProposal.md. */
         RejectProposalArgs: {
@@ -3344,6 +3367,36 @@ export interface components {
              */
             up_to?: string;
         };
+        /** @description Mark the caller's notifications as unread again. See specs/mutations/markNotificationsUnread.md. */
+        MarkNotificationsUnreadArgs: {
+            /** @description Notifications to mark. Ids that are unknown, not the caller's or already unread are ignored. */
+            notification_ids: string[];
+        };
+        /** @description Archive the caller's notifications. See specs/mutations/archiveNotifications.md. */
+        ArchiveNotificationsArgs: {
+            /** @description Notifications to archive. Ids that are unknown, not the caller's or already archived are ignored. */
+            notification_ids: string[];
+        };
+        /** @description Bring archived notifications of the caller back to the inbox. See specs/mutations/unarchiveNotifications.md. */
+        UnarchiveNotificationsArgs: {
+            /** @description Notifications to restore. Ids that are unknown, not the caller's or not archived are ignored. */
+            notification_ids: string[];
+        };
+        /** @description Hide the caller's notifications until a time, when they come back unread. See specs/mutations/snoozeNotifications.md. */
+        SnoozeNotificationsArgs: {
+            /** @description Notifications to snooze. Ids that are unknown or not the caller's are ignored. */
+            notification_ids: string[];
+            /**
+             * Format: date-time
+             * @description When the notifications come back. Must be in the future and at most 90 days ahead.
+             */
+            until: string;
+        };
+        /** @description Bring snoozed notifications of the caller back now. See specs/mutations/unsnoozeNotifications.md. */
+        UnsnoozeNotificationsArgs: {
+            /** @description Notifications to bring back. Ids that are unknown, not the caller's or not snoozed are ignored. */
+            notification_ids: string[];
+        };
         /** @description Replace the caller's favourites. See specs/mutations/setFavorites.md. */
         SetFavoritesArgs: {
             /** @description The whole list, in the order the sidebar shows it. An empty list removes every favourite. */
@@ -3557,6 +3610,32 @@ export interface components {
              * @enum {string}
              */
             name: "deleteItem";
+        };
+        ArchiveItemMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "archiveItem";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ArchiveItemArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "archiveItem";
+        };
+        UnarchiveItemMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "unarchiveItem";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UnarchiveItemArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "unarchiveItem";
         };
         AddCommentMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -4390,6 +4469,71 @@ export interface components {
              */
             name: "markNotificationsRead";
         };
+        MarkNotificationsUnreadMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "markNotificationsUnread";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["MarkNotificationsUnreadArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "markNotificationsUnread";
+        };
+        ArchiveNotificationsMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "archiveNotifications";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ArchiveNotificationsArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "archiveNotifications";
+        };
+        UnarchiveNotificationsMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "unarchiveNotifications";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UnarchiveNotificationsArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "unarchiveNotifications";
+        };
+        SnoozeNotificationsMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "snoozeNotifications";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["SnoozeNotificationsArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "snoozeNotifications";
+        };
+        UnsnoozeNotificationsMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "unsnoozeNotifications";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UnsnoozeNotificationsArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "unsnoozeNotifications";
+        };
         SetNotificationPreferencesMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "setNotificationPreferences";
@@ -4510,7 +4654,7 @@ export interface components {
         /** @description A mutation held in a proposal. `args` must match the args schema of the named mutation. */
         ProposedMutation: {
             /** @enum {string} */
-            name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
+            name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
             version: number;
             args: {
                 [key: string]: unknown;
@@ -4518,7 +4662,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -5080,7 +5224,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -5450,6 +5594,12 @@ export interface components {
                         };
                     };
                 };
+                archived_at?: {
+                    /** Format: date-time */
+                    from: string | null;
+                    /** Format: date-time */
+                    to: string | null;
+                };
             };
             /** @description The item version after this change. */
             version: number;
@@ -5553,6 +5703,8 @@ export interface components {
             /** Format: uuid */
             reviewed_by_actor_id: string;
             note_md?: string | null;
+            /** @description Present when the reviewer edited the proposed args before approving; these args were applied. */
+            edited_args?: Record<string, never>;
         };
         /** @description Payload of `proposal.rejected`. */
         ProposalRejectedPayload: {
@@ -5845,6 +5997,30 @@ export interface components {
             notification_ids: string[];
             /** Format: date-time */
             read_at: string;
+        };
+        /** @description Payload of `notification.unread`. Delivered only to the recipient. The subject is the first notification in the list. */
+        NotificationUnreadPayload: {
+            notification_ids: string[];
+        };
+        /** @description Payload of `notification.archived`. Delivered only to the recipient. The subject is the first notification in the list. */
+        NotificationArchivedPayload: {
+            notification_ids: string[];
+            /** Format: date-time */
+            archived_at: string;
+        };
+        /** @description Payload of `notification.unarchived`. Delivered only to the recipient. The subject is the first notification in the list. */
+        NotificationUnarchivedPayload: {
+            notification_ids: string[];
+        };
+        /** @description Payload of `notification.snoozed`. The notifications are hidden until `snoozed_until` and come back unread. Delivered only to the recipient. The subject is the first notification in the list. */
+        NotificationSnoozedPayload: {
+            notification_ids: string[];
+            /** Format: date-time */
+            snoozed_until: string;
+        };
+        /** @description Payload of `notification.unsnoozed`. Delivered only to the recipient. The subject is the first notification in the list. */
+        NotificationUnsnoozedPayload: {
+            notification_ids: string[];
         };
         /** @description Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off. */
         NotificationPreferences: {
