@@ -2,6 +2,8 @@ name: release
 
 # Publishes the version in package.json to npm with provenance through npm trusted publishing
 # (no token), then tags the commit and publishes a GitHub release with generated notes.
+# npm can only trust a workflow for a package that already exists, so the very first publish
+# uses a short-lived NPM_TOKEN secret instead; delete it once trusted publishing is set up.
 on:
   workflow_dispatch:
     inputs:
@@ -67,6 +69,7 @@ jobs:
       - name: Publish to npm with provenance
         env:
           VERSION: ${{ needs.check.outputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           tag=latest
           case "$VERSION" in *-*) tag=next ;; esac
