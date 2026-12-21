@@ -4222,8 +4222,23 @@ export interface components {
         PreferencesChangedPayload: {
             preferences: components["schemas"]["Preferences"];
         };
-        /** @description Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md. */
+        /** @description Choose which notifications are also pushed to the caller's devices or emailed to them, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md. */
         SetNotificationPreferencesArgs: {
+            /** @description Per reason, whether to email. Reasons not given keep their current setting. */
+            email?: {
+                mentioned?: boolean;
+                assigned?: boolean;
+                review_requested?: boolean;
+                proposal_decided?: boolean;
+                replied?: boolean;
+                commented?: boolean;
+                status_changed?: boolean;
+                due_soon?: boolean;
+                overdue?: boolean;
+                project_update_posted?: boolean;
+                change_set_waiting?: boolean;
+                change_set_decided?: boolean;
+            };
             /**
              * Format: date-time
              * @description Pause pushes until this time; null resumes them. Left out, the pause stays as it is.
@@ -5966,10 +5981,10 @@ export interface components {
             version: number;
         };
         /**
-         * @description How a view shows its items. Default: list.
+         * @description How a view shows its items. Default: list. calendar places items on their due day; see specs/views.md, Calendar.
          * @enum {string}
          */
-        ViewLayout: "list" | "board" | "table" | "timeline";
+        ViewLayout: "list" | "board" | "table" | "timeline" | "calendar";
         /** @description A field items can be grouped by. Items with several labels appear in the group of each label. field:<key> groups by a custom field defined in the workspace; see specs/views.md, Custom fields. */
         ViewGroupField: ("status" | "status_category" | "priority" | "assignee" | "label" | "cycle" | "release" | "project" | "team" | "parent") | string;
         /** @description An item property a view shows. field:<key> shows the value of a custom field defined in the workspace. */
@@ -7649,7 +7664,7 @@ export interface components {
         NotificationUnsnoozedPayload: {
             notification_ids: string[];
         };
-        /** @description Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off. */
+        /** @description Whether each kind of notification is also pushed to the person's devices or emailed to them, and until when pushes are paused. In-app notifications can't be turned off. */
         NotificationPreferences: {
             /**
              * Format: date-time
@@ -7659,6 +7674,21 @@ export interface components {
             /** @description A daily window in which nothing is pushed to the person's devices, or null. */
             push_quiet_hours: components["schemas"]["PushQuietHours"] | null;
             push: {
+                mentioned: boolean;
+                assigned: boolean;
+                review_requested: boolean;
+                proposal_decided: boolean;
+                replied: boolean;
+                commented: boolean;
+                status_changed: boolean;
+                due_soon: boolean;
+                overdue: boolean;
+                project_update_posted: boolean;
+                change_set_waiting: boolean;
+                change_set_decided: boolean;
+            };
+            /** @description Per reason, whether a notification still unread after 10 minutes is emailed. See specs/notifications.md, Email delivery. */
+            email: {
                 mentioned: boolean;
                 assigned: boolean;
                 review_requested: boolean;
@@ -7686,6 +7716,10 @@ export interface components {
         NotificationPreferencesChangedPayload: {
             /** @description The full push setting per reason after the change. */
             push: {
+                [key: string]: boolean;
+            };
+            /** @description The full email setting per reason after the change. */
+            email: {
                 [key: string]: boolean;
             };
             /**
