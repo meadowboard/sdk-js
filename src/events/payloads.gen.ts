@@ -11,6 +11,8 @@ export interface EventPayloads {
   "actor.disabled": Schemas["ActorDisabledPayload"];
   "actor.enabled": Schemas["ActorEnabledPayload"];
   "agent.client_secret_created": Schemas["AgentClientSecretCreatedPayload"];
+  "agent.paused": Schemas["AgentPausedPayload"];
+  "agent.resumed": Schemas["AgentResumedPayload"];
   "agent.updated": Schemas["AgentUpdatedPayload"];
   "app.installed": Schemas["AppInstalledPayload"];
   "app.scopes_changed": Schemas["AppScopesChangedPayload"];
@@ -32,9 +34,16 @@ export interface EventPayloads {
   "comment.created": Schemas["CommentCreatedPayload"];
   "comment.deleted": Schemas["CommentDeletedPayload"];
   "comment.edited": Schemas["CommentEditedPayload"];
+  "comment.reaction_added": Schemas["CommentReactionPayload"];
+  "comment.reaction_removed": Schemas["CommentReactionPayload"];
+  "comment.resolved": Schemas["CommentResolvedPayload"];
+  "comment.unresolved": Schemas["CommentUnresolvedPayload"];
   "cycle.created": Schemas["CycleCreatedPayload"];
   "cycle.deleted": Schemas["CycleDeletedPayload"];
   "cycle.updated": Schemas["CycleUpdatedPayload"];
+  "document.created": Schemas["DocumentCreatedPayload"];
+  "document.deleted": Schemas["DocumentDeletedPayload"];
+  "document.updated": Schemas["DocumentUpdatedPayload"];
   "export.created": Schemas["ExportCreatedPayload"];
   "export.ready": Schemas["ExportReadyPayload"];
   "favorites.changed": Schemas["FavoritesChangedPayload"];
@@ -43,6 +52,11 @@ export interface EventPayloads {
   "field.unarchived": Schemas["FieldArchivedPayload"];
   "field.updated": Schemas["FieldUpdatedPayload"];
   "import.completed": Schemas["ImportCompletedPayload"];
+  "initiative.created": Schemas["InitiativeCreatedPayload"];
+  "initiative.deleted": Schemas["InitiativeDeletedPayload"];
+  "initiative.project_added": Schemas["InitiativeProjectPayload"];
+  "initiative.project_removed": Schemas["InitiativeProjectPayload"];
+  "initiative.updated": Schemas["InitiativeUpdatedPayload"];
   "invitation.accepted": Schemas["InvitationAcceptedPayload"];
   "invitation.created": Schemas["InvitationCreatedPayload"];
   "invitation.revoked": Schemas["InvitationRevokedPayload"];
@@ -56,6 +70,9 @@ export interface EventPayloads {
   "item.link_removed": Schemas["ItemLinkRemovedPayload"];
   "item.updated": Schemas["ItemUpdatedPayload"];
   "item.watch_changed": Schemas["ItemWatchChangedPayload"];
+  "item_template.created": Schemas["ItemTemplateCreatedPayload"];
+  "item_template.deleted": Schemas["ItemTemplateDeletedPayload"];
+  "item_template.updated": Schemas["ItemTemplateUpdatedPayload"];
   "label.created": Schemas["LabelCreatedPayload"];
   "label.deleted": Schemas["LabelDeletedPayload"];
   "label.updated": Schemas["LabelUpdatedPayload"];
@@ -75,14 +92,20 @@ export interface EventPayloads {
   "preferences.changed": Schemas["PreferencesChangedPayload"];
   "project.archived": Schemas["ProjectArchivedPayload"];
   "project.created": Schemas["ProjectCreatedPayload"];
+  "project.follow_changed": Schemas["ProjectFollowChangedPayload"];
   "project.member_added": Schemas["ProjectMemberAddedPayload"];
   "project.member_removed": Schemas["ProjectMemberRemovedPayload"];
   "project.unarchived": Schemas["ProjectUnarchivedPayload"];
   "project.updated": Schemas["ProjectUpdatedPayload"];
+  "project_link.added": Schemas["ProjectLinkAddedPayload"];
+  "project_link.removed": Schemas["ProjectLinkRemovedPayload"];
+  "project_update.deleted": Schemas["ProjectUpdateDeletedPayload"];
+  "project_update.posted": Schemas["ProjectUpdatePostedPayload"];
   "proposal.approved": Schemas["ProposalApprovedPayload"];
   "proposal.conflict": Schemas["ProposalConflictPayload"];
   "proposal.created": Schemas["ProposalCreatedPayload"];
   "proposal.rejected": Schemas["ProposalRejectedPayload"];
+  "proposal.reopened": Schemas["ProposalReopenedPayload"];
   "proposal.superseded": Schemas["ProposalSupersededPayload"];
   "release.created": Schemas["ReleaseCreatedPayload"];
   "release.deleted": Schemas["ReleaseDeletedPayload"];
@@ -101,6 +124,8 @@ export interface EventPayloads {
   "view.created": Schemas["ViewCreatedPayload"];
   "view.deleted": Schemas["ViewDeletedPayload"];
   "view.updated": Schemas["ViewUpdatedPayload"];
+  "worklog.deleted": Schemas["WorklogDeletedPayload"];
+  "worklog.logged": Schemas["WorklogLoggedPayload"];
 }
 
 /** Every event type in the pinned specs, sorted. */
@@ -111,6 +136,8 @@ export const eventTypes = [
   "actor.disabled",
   "actor.enabled",
   "agent.client_secret_created",
+  "agent.paused",
+  "agent.resumed",
   "agent.updated",
   "app.installed",
   "app.scopes_changed",
@@ -132,9 +159,16 @@ export const eventTypes = [
   "comment.created",
   "comment.deleted",
   "comment.edited",
+  "comment.reaction_added",
+  "comment.reaction_removed",
+  "comment.resolved",
+  "comment.unresolved",
   "cycle.created",
   "cycle.deleted",
   "cycle.updated",
+  "document.created",
+  "document.deleted",
+  "document.updated",
   "export.created",
   "export.ready",
   "favorites.changed",
@@ -143,6 +177,11 @@ export const eventTypes = [
   "field.unarchived",
   "field.updated",
   "import.completed",
+  "initiative.created",
+  "initiative.deleted",
+  "initiative.project_added",
+  "initiative.project_removed",
+  "initiative.updated",
   "invitation.accepted",
   "invitation.created",
   "invitation.revoked",
@@ -156,6 +195,9 @@ export const eventTypes = [
   "item.link_removed",
   "item.updated",
   "item.watch_changed",
+  "item_template.created",
+  "item_template.deleted",
+  "item_template.updated",
   "label.created",
   "label.deleted",
   "label.updated",
@@ -175,14 +217,20 @@ export const eventTypes = [
   "preferences.changed",
   "project.archived",
   "project.created",
+  "project.follow_changed",
   "project.member_added",
   "project.member_removed",
   "project.unarchived",
   "project.updated",
+  "project_link.added",
+  "project_link.removed",
+  "project_update.deleted",
+  "project_update.posted",
   "proposal.approved",
   "proposal.conflict",
   "proposal.created",
   "proposal.rejected",
+  "proposal.reopened",
   "proposal.superseded",
   "release.created",
   "release.deleted",
@@ -201,4 +249,6 @@ export const eventTypes = [
   "view.created",
   "view.deleted",
   "view.updated",
+  "worklog.deleted",
+  "worklog.logged",
 ] as const satisfies readonly (keyof EventPayloads)[];
