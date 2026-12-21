@@ -65,9 +65,11 @@ export interface EventPayloads {
   "item.confidentiality_changed": Schemas["ItemConfidentialityChangedPayload"];
   "item.created": Schemas["ItemCreatedPayload"];
   "item.deleted": Schemas["ItemDeletedPayload"];
+  "item.due_soon": Schemas["ItemDueSoonPayload"];
   "item.embargo_ended": Schemas["ItemEmbargoEndedPayload"];
   "item.link_added": Schemas["ItemLinkAddedPayload"];
   "item.link_removed": Schemas["ItemLinkRemovedPayload"];
+  "item.overdue": Schemas["ItemOverduePayload"];
   "item.updated": Schemas["ItemUpdatedPayload"];
   "item.watch_changed": Schemas["ItemWatchChangedPayload"];
   "item_template.created": Schemas["ItemTemplateCreatedPayload"];
@@ -190,9 +192,11 @@ export const eventTypes = [
   "item.confidentiality_changed",
   "item.created",
   "item.deleted",
+  "item.due_soon",
   "item.embargo_ended",
   "item.link_added",
   "item.link_removed",
+  "item.overdue",
   "item.updated",
   "item.watch_changed",
   "item_template.created",

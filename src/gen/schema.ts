@@ -2090,7 +2090,7 @@ export interface components {
         /** @description A query for POST /v1/insights/series. See specs/insights.md. */
         InsightQuery: {
             /** @enum {string} */
-            chart: "burn_up" | "cumulative_flow" | "cycle_time";
+            chart: "burn_up" | "cumulative_flow" | "cycle_time" | "flow";
             filter?: components["schemas"]["ItemFilter"];
             /**
              * @description Include items of archived projects.
@@ -2123,7 +2123,7 @@ export interface components {
              */
             today?: string;
             /**
-             * @description Count items, or sum their estimates. Ignored by cycle_time.
+             * @description Count items, or sum their estimates. Ignored by cycle_time and flow.
              * @default count
              * @enum {string}
              */
@@ -2132,7 +2132,7 @@ export interface components {
         /** @description A chart series (specs/insights.md). */
         InsightSeries: {
             /** @enum {string} */
-            chart: "burn_up" | "cumulative_flow" | "cycle_time";
+            chart: "burn_up" | "cumulative_flow" | "cycle_time" | "flow";
             /** @enum {string} */
             interval: "day" | "week";
             /** @enum {string} */
@@ -2148,7 +2148,7 @@ export interface components {
              * @description The first day of the bucket.
              */
             date: string;
-            /** @description The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, review, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time). */
+            /** @description The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, review, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time); completed, by_agents, first_pass, reworked, lead_p50_hours, lead_p85_hours and review_p50_hours (flow). */
             values: {
                 [key: string]: number | null;
             };
@@ -2233,6 +2233,8 @@ export interface components {
              * @description When the claim lapses unless renewed; null exactly when claimed_by_actor_id is. A claim whose time has passed is free and may still be shown until someone claims or releases the item.
              */
             claim_expires_at?: string | null;
+            /** @description How the item repeats (setItemRecurrence), or null. When the item is done or cancelled, the server creates its next occurrence and moves the recurrence there. Always present in responses and events; export documents may leave it out. */
+            recurrence?: components["schemas"]["ItemRecurrence"] | null;
             label_ids: string[];
             /** @description Values of custom fields by namespace, then field key: an app's manifest id (App.manifest_id) for the app's fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue. */
             custom_fields: {
@@ -2240,6 +2242,8 @@ export interface components {
                     [key: string]: components["schemas"]["CustomFieldValue"];
                 };
             };
+            /** @description Acceptance criteria: what must be true for the item to be done, in the order they were added (specs/data-model.md, Rules). Always present in responses and events, empty when there are none; export documents may leave it out. Changed with addCriterion, updateCriterion and removeCriterion. */
+            criteria?: components["schemas"]["Criterion"][];
             /** @description Position within the project, compared as a byte string. Computed by the server; see moveItem. */
             rank: string;
             confidential: boolean;
@@ -2312,7 +2316,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addReaction" | "removeReaction" | "resolveComment" | "unresolveComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "postProjectUpdate" | "deleteProjectUpdate" | "createDocument" | "updateDocument" | "deleteDocument" | "logWork" | "deleteWorklog" | "addProjectLink" | "removeProjectLink" | "createItemTemplate" | "updateItemTemplate" | "deleteItemTemplate" | "createInitiative" | "updateInitiative" | "deleteInitiative" | "addInitiativeProject" | "removeInitiativeProject" | "createProposal" | "approveProposal" | "rejectProposal" | "reopenProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "pauseAgent" | "resumeAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "followProject" | "unfollowProject" | "claimItem" | "releaseClaim" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addReaction" | "removeReaction" | "resolveComment" | "unresolveComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "postProjectUpdate" | "deleteProjectUpdate" | "createDocument" | "updateDocument" | "deleteDocument" | "logWork" | "deleteWorklog" | "addProjectLink" | "removeProjectLink" | "createItemTemplate" | "updateItemTemplate" | "deleteItemTemplate" | "createInitiative" | "updateInitiative" | "deleteInitiative" | "addInitiativeProject" | "removeInitiativeProject" | "createProposal" | "approveProposal" | "rejectProposal" | "reopenProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "pauseAgent" | "resumeAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "followProject" | "unfollowProject" | "claimItem" | "releaseClaim" | "addCriterion" | "updateCriterion" | "removeCriterion" | "setItemRecurrence" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2424,6 +2428,38 @@ export interface components {
                 /** @description Estimated size in the project's own units, or null to clear. */
                 estimate?: number | null;
             };
+        };
+        /** @description How an item repeats. Its occurrences fall on anchor_on plus a whole number of intervals; see specs/mutations/setItemRecurrence.md. */
+        ItemRecurrence: {
+            /** @enum {string} */
+            frequency: "daily" | "weekly" | "monthly" | "yearly";
+            /** @description Every how many days, weeks, months or years. */
+            interval: number;
+            /**
+             * Format: date
+             * @description The due day the schedule counts from: the item's due day when the recurrence or the due day was last set. Set by the server.
+             */
+            anchor_on: string;
+        };
+        /** @description How an item should repeat, as a client sets it. */
+        ItemRecurrenceRule: {
+            /** @enum {string} */
+            frequency: "daily" | "weekly" | "monthly" | "yearly";
+            /**
+             * @description Every how many days, weeks, months or years.
+             * @default 1
+             */
+            interval: number;
+        };
+        /** @description Make an item repeat, change how, or stop it. See specs/mutations/setItemRecurrence.md. */
+        SetItemRecurrenceArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /** @description How the item repeats, or null to stop it. */
+            recurrence: components["schemas"]["ItemRecurrenceRule"] | null;
         };
         /** @description Move an item to another status of its project. See specs/mutations/setStatus.md. */
         SetStatusArgs: {
@@ -3961,6 +3997,20 @@ export interface components {
              */
             reason: "review_full" | "empty" | null;
         };
+        /** @description An acceptance criterion as an item.updated event records it. */
+        CriterionValue: {
+            text: string;
+            met: boolean;
+        };
+        /** @description An acceptance criterion of an item. */
+        Criterion: {
+            /** Format: uuid */
+            id: string;
+            /** @description What must be true for the item to be done. */
+            text: string;
+            /** @description Whether whoever did the work marked the criterion as met. */
+            met: boolean;
+        };
         /** @description Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md. */
         ClaimItemArgs: {
             /**
@@ -3981,6 +4031,53 @@ export interface components {
              * @description The item.
              */
             item_id: string;
+        };
+        /** @description Add an acceptance criterion to an item. See specs/mutations/addCriterion.md. */
+        AddCriterionArgs: {
+            /**
+             * Format: uuid
+             * @description The new criterion's id, chosen by the client.
+             */
+            criterion_id: string;
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /** @description What must be true for the item to be done. */
+            text: string;
+        };
+        /** @description Change an acceptance criterion's text, or mark it met or not met. See specs/mutations/updateCriterion.md. */
+        UpdateCriterionArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /**
+             * Format: uuid
+             * @description One of the item's criteria.
+             */
+            criterion_id: string;
+            fields: {
+                /** @description The new text. */
+                text?: string;
+                /** @description Whether the work meets the criterion. */
+                met?: boolean;
+            };
+        };
+        /** @description Remove an acceptance criterion from an item. See specs/mutations/removeCriterion.md. */
+        RemoveCriterionArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /**
+             * Format: uuid
+             * @description The criterion to remove.
+             */
+            criterion_id: string;
         };
         /** @description Follow a project to be notified about its updates. See specs/mutations/followProject.md. */
         FollowProjectArgs: {
@@ -4143,6 +4240,8 @@ export interface components {
                 replied?: boolean;
                 commented?: boolean;
                 status_changed?: boolean;
+                due_soon?: boolean;
+                overdue?: boolean;
                 project_update_posted?: boolean;
                 change_set_waiting?: boolean;
                 change_set_decided?: boolean;
@@ -4160,6 +4259,19 @@ export interface components {
              * @enum {string}
              */
             name: "createItem";
+        };
+        SetItemRecurrenceMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "setItemRecurrence";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["SetItemRecurrenceArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "setItemRecurrence";
         };
         UpdateItemFieldsMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -5435,6 +5547,45 @@ export interface components {
              */
             name: "claimItem";
         };
+        AddCriterionMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "addCriterion";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["AddCriterionArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "addCriterion";
+        };
+        UpdateCriterionMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateCriterion";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateCriterionArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateCriterion";
+        };
+        RemoveCriterionMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "removeCriterion";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RemoveCriterionArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "removeCriterion";
+        };
         ReleaseClaimMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "releaseClaim";
@@ -5698,7 +5849,7 @@ export interface components {
         /** @description A mutation held in a proposal. `args` must match the args schema of the named mutation. */
         ProposedMutation: {
             /** @enum {string} */
-            name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
+            name: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "addCriterion" | "updateCriterion" | "removeCriterion" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential";
             version: number;
             args: {
                 [key: string]: unknown;
@@ -5706,7 +5857,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddReactionMutation"] | components["schemas"]["RemoveReactionMutation"] | components["schemas"]["ResolveCommentMutation"] | components["schemas"]["UnresolveCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["PostProjectUpdateMutation"] | components["schemas"]["DeleteProjectUpdateMutation"] | components["schemas"]["CreateDocumentMutation"] | components["schemas"]["UpdateDocumentMutation"] | components["schemas"]["DeleteDocumentMutation"] | components["schemas"]["LogWorkMutation"] | components["schemas"]["DeleteWorklogMutation"] | components["schemas"]["AddProjectLinkMutation"] | components["schemas"]["RemoveProjectLinkMutation"] | components["schemas"]["CreateItemTemplateMutation"] | components["schemas"]["UpdateItemTemplateMutation"] | components["schemas"]["DeleteItemTemplateMutation"] | components["schemas"]["CreateInitiativeMutation"] | components["schemas"]["UpdateInitiativeMutation"] | components["schemas"]["DeleteInitiativeMutation"] | components["schemas"]["AddInitiativeProjectMutation"] | components["schemas"]["RemoveInitiativeProjectMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["ReopenProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["PauseAgentMutation"] | components["schemas"]["ResumeAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["ClaimItemMutation"] | components["schemas"]["ReleaseClaimMutation"] | components["schemas"]["FollowProjectMutation"] | components["schemas"]["UnfollowProjectMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddReactionMutation"] | components["schemas"]["RemoveReactionMutation"] | components["schemas"]["ResolveCommentMutation"] | components["schemas"]["UnresolveCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["PostProjectUpdateMutation"] | components["schemas"]["DeleteProjectUpdateMutation"] | components["schemas"]["CreateDocumentMutation"] | components["schemas"]["UpdateDocumentMutation"] | components["schemas"]["DeleteDocumentMutation"] | components["schemas"]["LogWorkMutation"] | components["schemas"]["DeleteWorklogMutation"] | components["schemas"]["AddProjectLinkMutation"] | components["schemas"]["RemoveProjectLinkMutation"] | components["schemas"]["CreateItemTemplateMutation"] | components["schemas"]["UpdateItemTemplateMutation"] | components["schemas"]["DeleteItemTemplateMutation"] | components["schemas"]["CreateInitiativeMutation"] | components["schemas"]["UpdateInitiativeMutation"] | components["schemas"]["DeleteInitiativeMutation"] | components["schemas"]["AddInitiativeProjectMutation"] | components["schemas"]["RemoveInitiativeProjectMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["ReopenProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["PauseAgentMutation"] | components["schemas"]["ResumeAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["ClaimItemMutation"] | components["schemas"]["SetItemRecurrenceMutation"] | components["schemas"]["ReleaseClaimMutation"] | components["schemas"]["AddCriterionMutation"] | components["schemas"]["UpdateCriterionMutation"] | components["schemas"]["RemoveCriterionMutation"] | components["schemas"]["FollowProjectMutation"] | components["schemas"]["UnfollowProjectMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -6470,7 +6621,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "replied" | "commented" | "status_changed" | "project_update_posted" | "change_set_waiting" | "change_set_decided";
+            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "replied" | "commented" | "status_changed" | "due_soon" | "overdue" | "project_update_posted" | "change_set_waiting" | "change_set_decided";
             event: components["schemas"]["Event"];
             /** Format: uuid */
             item_id: string | null;
@@ -6483,7 +6634,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "project_update.posted" | "project_update.deleted" | "document.created" | "document.updated" | "document.deleted" | "project_link.added" | "project_link.removed" | "item_template.created" | "item_template.updated" | "item_template.deleted" | "initiative.created" | "initiative.updated" | "initiative.deleted" | "initiative.project_added" | "initiative.project_removed" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "comment.reaction_added" | "comment.reaction_removed" | "comment.resolved" | "comment.unresolved" | "attachment.added" | "attachment.removed" | "worklog.logged" | "worklog.deleted" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.reopened" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.paused" | "agent.resumed" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "project.follow_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "project_update.posted" | "project_update.deleted" | "document.created" | "document.updated" | "document.deleted" | "project_link.added" | "project_link.removed" | "item_template.created" | "item_template.updated" | "item_template.deleted" | "initiative.created" | "initiative.updated" | "initiative.deleted" | "initiative.project_added" | "initiative.project_removed" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "comment.reaction_added" | "comment.reaction_removed" | "comment.resolved" | "comment.unresolved" | "attachment.added" | "attachment.removed" | "worklog.logged" | "worklog.deleted" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.reopened" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.paused" | "agent.resumed" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "project.follow_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended" | "item.due_soon" | "item.overdue";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -6882,7 +7033,7 @@ export interface components {
         };
         /** @description Payload of `item.updated`. */
         ItemUpdatedPayload: {
-            /** @description Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key. */
+            /** @description Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key; criteria is keyed by criterion id. */
             changes: {
                 title?: {
                     from: string;
@@ -6954,6 +7105,10 @@ export interface components {
                     /** Format: date-time */
                     to: string | null;
                 };
+                recurrence?: {
+                    from: components["schemas"]["ItemRecurrence"] | null;
+                    to: components["schemas"]["ItemRecurrence"] | null;
+                };
                 project_id?: {
                     /** Format: uuid */
                     from: string;
@@ -6979,6 +7134,13 @@ export interface components {
                             from: components["schemas"]["CustomFieldValue"];
                             to: components["schemas"]["CustomFieldValue"];
                         };
+                    };
+                };
+                /** @description Changed acceptance criteria by criterion id. from is null for a new criterion and to is null for a removed one. */
+                criteria?: {
+                    [key: string]: {
+                        from: null | components["schemas"]["CriterionValue"];
+                        to: null | components["schemas"]["CriterionValue"];
                     };
                 };
                 archived_at?: {
@@ -7028,6 +7190,22 @@ export interface components {
              * @description The embargo that ended. The item itself is unchanged, so its version stays the same.
              */
             embargo_until: string;
+        };
+        /** @description Payload of `item.due_soon`. Written by the server on the morning before an open item's due day (`specs/notifications.md`, Due dates), attributed to the actor who last set `due_on`; it has no `mutation`. */
+        ItemDueSoonPayload: {
+            /**
+             * Format: date
+             * @description The due day the reminder is about, tomorrow or today in the workspace's time zone. The item itself is unchanged, so its version stays the same.
+             */
+            due_on: string;
+        };
+        /** @description Payload of `item.overdue`. Written by the server on the morning after an open item's due day passed (`specs/notifications.md`, Due dates), attributed to the actor who last set `due_on`; it has no `mutation`. */
+        ItemOverduePayload: {
+            /**
+             * Format: date
+             * @description The due day that passed, yesterday in the workspace's time zone. The item itself is unchanged, so its version stays the same.
+             */
+            due_on: string;
         };
         /** @description Payload of `access.granted`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient now may see the subject and loads it through the API. */
         AccessGrantedPayload: {
@@ -7488,6 +7666,8 @@ export interface components {
                 replied: boolean;
                 commented: boolean;
                 status_changed: boolean;
+                due_soon: boolean;
+                overdue: boolean;
                 project_update_posted: boolean;
                 change_set_waiting: boolean;
                 change_set_decided: boolean;
