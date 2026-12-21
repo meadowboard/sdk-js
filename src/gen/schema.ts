@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/initiatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the initiatives of the workspace
+         * @description Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.
+         */
+        get: operations["listInitiatives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams": {
         parameters: {
             query?: never;
@@ -229,6 +249,126 @@ export interface paths {
         get: operations["getProject"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the updates of a project, newest first
+         * @description Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.
+         */
+        get: operations["listProjectUpdates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the documents of a project, most recently changed first
+         * @description Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.
+         */
+        get: operations["listDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a document
+         * @description A document is visible exactly when its project is; one the caller cannot see is document.not_found.
+         */
+        get: operations["getDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the links of a project, oldest first
+         * @description Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.
+         */
+        get: operations["listProjectLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the item templates of a project
+         * @description Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.
+         */
+        get: operations["listItemTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/next-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim the next item to work on
+         * @description For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+         */
+        post: operations["claimNextItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -419,6 +559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{itemId}/worklogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the time logged on an item, latest day first
+         * @description Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.
+         */
+        get: operations["listWorklogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{itemId}/events": {
         parameters: {
             query?: never;
@@ -564,7 +724,7 @@ export interface paths {
          *     reason_key: 400 for mutation.unknown, mutation.version_unsupported,
          *     mutation.args_invalid (detail is a JSON pointer to the failing field),
          *     mutation.id_conflict and project.archived; 403 for
-         *     permission.scope_missing, permission.denied and the mutation's own
+         *     permission.scope_missing, permission.denied, agent.paused and the mutation's own
          *     permission reasons; 404 for <kind>.not_found; 422 for the mutation's
          *     other validation reasons; 501 for mutation.not_implemented. Resending a
          *     mutation returns the same result or problem, except for the transient
@@ -967,6 +1127,26 @@ export interface paths {
          *     item, so that access can be reviewed and revoked.
          */
         get: operations["listActors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actors/{actorId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what a person, agent or app did
+         * @description The events the actor made (as the event's actor, not those made on its behalf), newest first: the audit view of one actor across items and projects. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md), so events about items the caller cannot see, or that were deleted, are left out. Disabled actors are included. 404 actor.not_found when the caller cannot see the actor (specs/permissions.md, Actors), and project.not_found when `project` names a project the caller cannot see.
+         */
+        get: operations["getActorActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1968,7 +2148,7 @@ export interface components {
              * @description The first day of the bucket.
              */
             date: string;
-            /** @description The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time). */
+            /** @description The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, review, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time). */
             values: {
                 [key: string]: number | null;
             };
@@ -2041,8 +2221,18 @@ export interface components {
              * @description The day the item is due; never before start_on. Null when it has no due date.
              */
             due_on: string | null;
-            /** @description Estimated size in the project's own units (such as points); null when not estimated. */
+            /** @description Estimated size on the project's estimate scale (Project.estimate_scale); null when not estimated. */
             estimate: number | null;
+            /**
+             * Format: uuid
+             * @description The actor working on the item under a claim (claimItem), or null. Always present in responses and events; export documents may leave it out.
+             */
+            claimed_by_actor_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When the claim lapses unless renewed; null exactly when claimed_by_actor_id is. A claim whose time has passed is free and may still be shown until someone claims or releases the item.
+             */
+            claim_expires_at?: string | null;
             label_ids: string[];
             /** @description Values of custom fields by namespace, then field key: an app's manifest id (App.manifest_id) for the app's fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue. */
             custom_fields: {
@@ -2122,7 +2312,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "createProposal" | "approveProposal" | "rejectProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addReaction" | "removeReaction" | "resolveComment" | "unresolveComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "postProjectUpdate" | "deleteProjectUpdate" | "createDocument" | "updateDocument" | "deleteDocument" | "logWork" | "deleteWorklog" | "addProjectLink" | "removeProjectLink" | "createItemTemplate" | "updateItemTemplate" | "deleteItemTemplate" | "createInitiative" | "updateInitiative" | "deleteInitiative" | "addInitiativeProject" | "removeInitiativeProject" | "createProposal" | "approveProposal" | "rejectProposal" | "reopenProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "pauseAgent" | "resumeAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "followProject" | "unfollowProject" | "claimItem" | "releaseClaim" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -2391,6 +2581,11 @@ export interface components {
              * @description The item.
              */
             item_id: string;
+            /**
+             * Format: uuid
+             * @description The comment this one replies to. It must be a top-level comment on the same item; replies are one level deep.
+             */
+            parent_comment_id?: string | null;
             /** @description CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. */
             body_md: string;
         };
@@ -2411,6 +2606,42 @@ export interface components {
              * @description The comment.
              */
             comment_id: string;
+        };
+        /** @description Add the caller's reaction to a comment. See specs/mutations/addReaction.md. */
+        AddReactionArgs: {
+            /**
+             * Format: uuid
+             * @description The comment.
+             */
+            comment_id: string;
+            /** @description One emoji, possibly a sequence such as a skin-tone variant, a flag or a keycap. Plain text is rejected. */
+            emoji: string;
+        };
+        /** @description Mark a comment's thread resolved. See specs/mutations/resolveComment.md. */
+        ResolveCommentArgs: {
+            /**
+             * Format: uuid
+             * @description A top-level comment.
+             */
+            comment_id: string;
+        };
+        /** @description Open a resolved thread again. See specs/mutations/unresolveComment.md. */
+        UnresolveCommentArgs: {
+            /**
+             * Format: uuid
+             * @description A top-level comment.
+             */
+            comment_id: string;
+        };
+        /** @description Remove the caller's reaction from a comment. See specs/mutations/removeReaction.md. */
+        RemoveReactionArgs: {
+            /**
+             * Format: uuid
+             * @description The comment.
+             */
+            comment_id: string;
+            /** @description One emoji, possibly a sequence such as a skin-tone variant, a flag or a keycap. Plain text is rejected. */
+            emoji: string;
         };
         /** @description Attach a link to an external file to an item. See specs/mutations/addAttachment.md. */
         AddAttachmentArgs: {
@@ -2498,6 +2729,21 @@ export interface components {
              * @enum {string}
              */
             visibility: "workspace" | "private" | "public";
+            /** @description One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected. */
+            icon?: string | null;
+            /**
+             * Format: date
+             * @description The planned start day. Null for none.
+             */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The planned day to finish; not before `starts_on`. Null for none.
+             */
+            target_on?: string | null;
+            state?: components["schemas"]["ProjectState"];
+            estimate_scale?: components["schemas"]["EstimateScale"];
+            method?: components["schemas"]["ProjectMethod"];
             /** @description What the project is for. CommonMark plus GFM tables and task lists. */
             description_md?: string;
             /**
@@ -2520,6 +2766,11 @@ export interface components {
                 todo?: string;
                 /** Format: uuid */
                 in_progress?: string;
+                /**
+                 * Format: uuid
+                 * @description Only for relay projects.
+                 */
+                review?: string;
                 /** Format: uuid */
                 done?: string;
                 /** Format: uuid */
@@ -2541,6 +2792,21 @@ export interface components {
                  * @enum {string}
                  */
                 visibility?: "workspace" | "private" | "public";
+                /** @description One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected. */
+                icon?: string | null;
+                /**
+                 * Format: date
+                 * @description The planned start day. Null for none.
+                 */
+                starts_on?: string | null;
+                /**
+                 * Format: date
+                 * @description The planned day to finish; not before `starts_on`. Null for none.
+                 */
+                target_on?: string | null;
+                state?: components["schemas"]["ProjectState"];
+                estimate_scale?: components["schemas"]["EstimateScale"];
+                method?: components["schemas"]["ProjectMethod"];
                 /** @description What the project is for. CommonMark plus GFM tables and task lists. */
                 description_md?: string;
                 /**
@@ -2613,14 +2879,16 @@ export interface components {
             project_id: string;
             name: string;
             /** @enum {string} */
-            category: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+            category: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
             /**
              * Format: uuid
              * @description Place it after this status of the project, or null to place it first. Default: last.
              */
             after_status_id?: string | null;
+            /** @description How many items the status should hold at most, or null for no limit. Clients warn when it is passed; the server never rejects a change for it (specs/data-model.md, Rules). */
+            wip_limit?: number | null;
         };
-        /** @description Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md. */
+        /** @description Rename, recategorise or reorder a status, or change its limit. See specs/mutations/updateStatus.md. */
         UpdateStatusArgs: {
             /**
              * Format: uuid
@@ -2632,12 +2900,14 @@ export interface components {
                 /** @description A custom name. It replaces the translated default name for every locale. */
                 name?: string;
                 /** @enum {string} */
-                category?: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                category?: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
                 /**
                  * Format: uuid
                  * @description Move it after this status of the project, or null to move it first.
                  */
                 after_status_id?: string | null;
+                /** @description How many items the status should hold at most, or null for no limit. Clients warn when it is passed; the server never rejects a change for it (specs/data-model.md, Rules). */
+                wip_limit?: number | null;
             };
         };
         /** @description Delete a status and move its items to another one. See specs/mutations/deleteStatus.md. */
@@ -2671,8 +2941,19 @@ export interface components {
              * @enum {string}
              */
             color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            /**
+             * @description What the label means, in one or two sentences, so people and agents pick the right label. Plain text.
+             * @default
+             */
+            description: string;
+            /**
+             * Format: uuid
+             * @description The label group to put the label in, a top-level label of the same project that no item carries. Null or left out for a top-level label.
+             * @default null
+             */
+            parent_label_id: string | null;
         };
-        /** @description Rename or recolour a label. See specs/mutations/updateLabel.md. */
+        /** @description Rename, recolour, describe or regroup a label. See specs/mutations/updateLabel.md. */
         UpdateLabelArgs: {
             /**
              * Format: uuid
@@ -2687,6 +2968,13 @@ export interface components {
                  * @enum {string}
                  */
                 color?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+                /** @description What the label means. Plain text; empty clears it. */
+                description?: string;
+                /**
+                 * Format: uuid
+                 * @description The label group to move the label into, or null to make it a top-level label.
+                 */
+                parent_label_id?: string | null;
             };
         };
         /** @description Delete a label and remove it from every item. See specs/mutations/deleteLabel.md. */
@@ -2714,8 +3002,10 @@ export interface components {
             starts_on: string;
             /** Format: date */
             ends_on: string;
+            /** @description What the cycle sets out to achieve, in plain text. Surrounding whitespace is trimmed. (default empty) */
+            goal?: string;
         };
-        /** @description Rename a cycle or change its dates. See specs/mutations/updateCycle.md. */
+        /** @description Rename a cycle or change its dates or goal. See specs/mutations/updateCycle.md. */
         UpdateCycleArgs: {
             /**
              * Format: uuid
@@ -2729,6 +3019,8 @@ export interface components {
                 starts_on?: string;
                 /** Format: date */
                 ends_on?: string;
+                /** @description An empty string clears the goal. */
+                goal?: string;
             };
         };
         /** @description Delete a cycle and take its items out of it. See specs/mutations/deleteCycle.md. */
@@ -2818,6 +3110,292 @@ export interface components {
              */
             release_id: string;
         };
+        /** @description Post an update on how a project is going. See specs/mutations/postProjectUpdate.md. */
+        PostProjectUpdateArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new update, a client-generated UUIDv7.
+             */
+            update_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            health: components["schemas"]["ProjectHealth"];
+            /** @description What happened and what comes next. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. */
+            body_md: string;
+        };
+        /** @description Delete a project update. See specs/mutations/deleteProjectUpdate.md. */
+        DeleteProjectUpdateArgs: {
+            /**
+             * Format: uuid
+             * @description The update.
+             */
+            update_id: string;
+        };
+        /** @description Create a document in a project. See specs/mutations/createDocument.md. */
+        CreateDocumentArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new document, a client-generated UUIDv7.
+             */
+            document_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            title: string;
+            /**
+             * @description CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+             * @default
+             */
+            body_md: string;
+        };
+        /** @description Change a document's title or body. See specs/mutations/updateDocument.md. */
+        UpdateDocumentArgs: {
+            /**
+             * Format: uuid
+             * @description The document.
+             */
+            document_id: string;
+            /**
+             * Format: int64
+             * @description The document version the change is based on. When given and the document has changed since, the result is a conflict and nothing changes.
+             */
+            expected_version?: number;
+            fields: {
+                title?: string;
+                body_md?: string;
+            };
+        };
+        /** @description Delete a document. See specs/mutations/deleteDocument.md. */
+        DeleteDocumentArgs: {
+            /**
+             * Format: uuid
+             * @description The document.
+             */
+            document_id: string;
+        };
+        /** @description Log time spent on an item. See specs/mutations/logWork.md. */
+        LogWorkArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new worklog, a client-generated UUIDv7.
+             */
+            worklog_id: string;
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /** @description Time spent, in minutes; at most one day. */
+            minutes: number;
+            /**
+             * Format: date
+             * @description The day the time was spent, in the workspace's calendar.
+             */
+            spent_on: string;
+            /**
+             * @description Plain text on what the time went into.
+             * @default
+             */
+            note: string;
+        };
+        /** @description Delete a worklog. See specs/mutations/deleteWorklog.md. */
+        DeleteWorklogArgs: {
+            /**
+             * Format: uuid
+             * @description The worklog.
+             */
+            worklog_id: string;
+        };
+        /** @description Add a link to a project. See specs/mutations/addProjectLink.md. */
+        AddProjectLinkArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new link, a client-generated UUIDv7.
+             */
+            link_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            /**
+             * Format: uri
+             * @description An absolute https URL without user info.
+             */
+            url: string;
+            title: string;
+        };
+        /** @description Remove a link from a project. See specs/mutations/removeProjectLink.md. */
+        RemoveProjectLinkArgs: {
+            /**
+             * Format: uuid
+             * @description The link.
+             */
+            link_id: string;
+        };
+        /** @description Create an item template in a project. See specs/mutations/createItemTemplate.md. */
+        CreateItemTemplateArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new template, a client-generated UUIDv7.
+             */
+            item_template_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            /** @description What people pick, unique in the project (compared case-insensitively). */
+            name: string;
+            /**
+             * @description The title new items start with. Plain text, trimmed.
+             * @default
+             */
+            title: string;
+            /**
+             * @description The description new items start with. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+             * @default
+             */
+            body_md: string;
+            /**
+             * @description 0 none, 1 urgent, 2 high, 3 medium, 4 low.
+             * @default 0
+             */
+            priority: number;
+            /** @description Estimate in the project's own units. Default: none. */
+            estimate?: number | null;
+            /**
+             * Format: uuid
+             * @description The status new items start in, of the same project. Default: none, so new items start in the project's default status.
+             */
+            status_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The person or agent new items are assigned to: an active actor of the workspace who can see the project. Default: none.
+             */
+            assignee_actor_id?: string | null;
+            /** @description Labels of the same project. */
+            label_ids?: string[];
+        };
+        /** @description Change an item template. See specs/mutations/updateItemTemplate.md. */
+        UpdateItemTemplateArgs: {
+            /**
+             * Format: uuid
+             * @description The template.
+             */
+            item_template_id: string;
+            /** @description Only the fields to change. */
+            fields: {
+                name?: string;
+                title?: string;
+                body_md?: string;
+                priority?: number;
+                estimate?: number | null;
+                /**
+                 * Format: uuid
+                 * @description A status of the same project, or null for the project's default.
+                 */
+                status_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description An active actor of the workspace who can see the project, or null to leave new items unassigned.
+                 */
+                assignee_actor_id?: string | null;
+                /** @description Replaces the template's labels. */
+                label_ids?: string[];
+            };
+        };
+        /** @description Delete an item template. See specs/mutations/deleteItemTemplate.md. */
+        DeleteItemTemplateArgs: {
+            /**
+             * Format: uuid
+             * @description The template.
+             */
+            item_template_id: string;
+        };
+        /** @description Create an initiative. See specs/mutations/createInitiative.md. */
+        CreateInitiativeArgs: {
+            /**
+             * Format: uuid
+             * @description Id of the new initiative, a client-generated UUIDv7.
+             */
+            initiative_id: string;
+            /** @description Unique in the workspace (compared case-insensitively). */
+            name: string;
+            /**
+             * @description What the initiative is for. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+             * @default
+             */
+            description_md: string;
+            status?: components["schemas"]["InitiativeStatus"];
+            /**
+             * Format: uuid
+             * @description An active actor of the workspace. Default: none.
+             */
+            lead_actor_id?: string | null;
+            /**
+             * Format: date
+             * @description The day it should be done. Default: none.
+             */
+            target_on?: string | null;
+        };
+        /** @description Change an initiative. See specs/mutations/updateInitiative.md. */
+        UpdateInitiativeArgs: {
+            /**
+             * Format: uuid
+             * @description The initiative.
+             */
+            initiative_id: string;
+            /** @description Only the fields to change. */
+            fields: {
+                name?: string;
+                description_md?: string;
+                status?: components["schemas"]["InitiativeStatus"];
+                /** Format: uuid */
+                lead_actor_id?: string | null;
+                /** Format: date */
+                target_on?: string | null;
+            };
+        };
+        /** @description Delete an initiative. See specs/mutations/deleteInitiative.md. */
+        DeleteInitiativeArgs: {
+            /**
+             * Format: uuid
+             * @description The initiative.
+             */
+            initiative_id: string;
+        };
+        /** @description Put a project in an initiative. See specs/mutations/addInitiativeProject.md. */
+        AddInitiativeProjectArgs: {
+            /**
+             * Format: uuid
+             * @description The initiative.
+             */
+            initiative_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+        };
+        /** @description Take a project out of an initiative. See specs/mutations/removeInitiativeProject.md. */
+        RemoveInitiativeProjectArgs: {
+            /**
+             * Format: uuid
+             * @description The initiative.
+             */
+            initiative_id: string;
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+        };
         /** @description Create a team. See specs/mutations/createTeam.md. */
         CreateTeamArgs: {
             /**
@@ -2835,8 +3413,10 @@ export interface components {
              * @enum {string}
              */
             color_token?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            /** @description One emoji shown next to the team name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected. Default: null. */
+            icon?: string | null;
         };
-        /** @description Rename a team or change its description or colour. See specs/mutations/updateTeam.md. */
+        /** @description Rename a team or change its description, colour or icon. See specs/mutations/updateTeam.md. */
         UpdateTeamArgs: {
             /**
              * Format: uuid
@@ -2849,6 +3429,8 @@ export interface components {
                 description_md?: string;
                 /** @enum {string} */
                 color_token?: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+                /** @description One emoji, or null for the default icon. */
+                icon?: string | null;
             };
         };
         /** @description Delete a team that has no projects. See specs/mutations/deleteTeam.md. */
@@ -2894,6 +3476,8 @@ export interface components {
             view_id: string;
             scope: components["schemas"]["ViewScope"];
             name: string;
+            /** @description What the view is for, in plain text. Surrounding whitespace is trimmed. (default empty) */
+            description?: string;
             /** @description Shared views are visible to everyone who can see the scope; personal views only to their owner. */
             shared?: boolean;
             layout?: components["schemas"]["ViewLayout"];
@@ -2915,6 +3499,8 @@ export interface components {
             /** @description Only the fields to change. */
             fields: {
                 name?: string;
+                /** @description An empty string clears it. */
+                description?: string;
                 /** @description Shared views are visible to everyone who can see the scope; personal views only to their owner. */
                 shared?: boolean;
                 layout?: components["schemas"]["ViewLayout"];
@@ -2967,6 +3553,14 @@ export interface components {
             proposal_id: string;
             /** @description Why it was rejected, for the proposer. */
             reason_md?: string;
+        };
+        /** @description Take back the rejection of a proposal, so it waits for review again. See specs/mutations/reopenProposal.md. */
+        ReopenProposalArgs: {
+            /**
+             * Format: uuid
+             * @description The rejected proposal.
+             */
+            proposal_id: string;
         };
         /** @description Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md. */
         UpdateWorkspaceSettingsArgs: {
@@ -3300,6 +3894,22 @@ export interface components {
              */
             agent_id: string;
         };
+        /** @description Pause an agent; the server rejects its mutations until it is resumed. See specs/mutations/pauseAgent.md. */
+        PauseAgentArgs: {
+            /**
+             * Format: uuid
+             * @description The agent's actor id.
+             */
+            agent_id: string;
+        };
+        /** @description Let a paused agent work again. See specs/mutations/resumeAgent.md. */
+        ResumeAgentArgs: {
+            /**
+             * Format: uuid
+             * @description The agent's actor id.
+             */
+            agent_id: string;
+        };
         /** @description Invite a person to the workspace by email. See specs/mutations/inviteMember.md. */
         InviteMemberArgs: {
             /**
@@ -3340,6 +3950,53 @@ export interface components {
              * @description The human actor.
              */
             actor_id: string;
+        };
+        /** @description The item claimNextItem claimed for the caller, or why there is none. */
+        NextItem: {
+            /** @description The claimed item; null when nothing was claimed. */
+            item: components["schemas"]["Item"] | null;
+            /**
+             * @description Null when an item was claimed. review_full: a review status of the project holds at least its limit, so people should review before more work starts. empty: no item fits.
+             * @enum {string|null}
+             */
+            reason: "review_full" | "empty" | null;
+        };
+        /** @description Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md. */
+        ClaimItemArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+            /**
+             * @description How long the claim holds unless it is renewed, in minutes.
+             * @default 30
+             */
+            lease_minutes: number;
+        };
+        /** @description Release a claim on an item. See specs/mutations/releaseClaim.md. */
+        ReleaseClaimArgs: {
+            /**
+             * Format: uuid
+             * @description The item.
+             */
+            item_id: string;
+        };
+        /** @description Follow a project to be notified about its updates. See specs/mutations/followProject.md. */
+        FollowProjectArgs: {
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+        };
+        /** @description Stop following a project's updates. See specs/mutations/unfollowProject.md. */
+        UnfollowProjectArgs: {
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
         };
         /** @description Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md. */
         WatchItemArgs: {
@@ -3422,6 +4079,8 @@ export interface components {
             motion: components["schemas"]["PreferenceMotion"];
             sidebar: components["schemas"]["PreferenceSidebar"];
             language: components["schemas"]["PreferenceLanguage"];
+            week_start: components["schemas"]["PreferenceWeekStart"];
+            time_format: components["schemas"]["PreferenceTimeFormat"];
         };
         /** @enum {string} */
         PreferenceTheme: "system" | "light" | "dark";
@@ -3438,6 +4097,16 @@ export interface components {
         PreferenceSidebar: "start" | "end";
         /** @description system, or a BCP 47 language tag such as cs or de-AT. */
         PreferenceLanguage: string;
+        /**
+         * @description The first day of the week in calendars and date pickers. system follows the language and region.
+         * @enum {string}
+         */
+        PreferenceWeekStart: "system" | "monday" | "saturday" | "sunday";
+        /**
+         * @description Whether times show on a 12-hour or a 24-hour clock. system follows the language and region.
+         * @enum {string}
+         */
+        PreferenceTimeFormat: "system" | "12h" | "24h";
         /** @description Change some of the caller's preferences. See specs/mutations/setPreferences.md. */
         SetPreferencesArgs: {
             /** @description The keys to change. A key's default (system, or start for sidebar) resets it. */
@@ -3448,22 +4117,33 @@ export interface components {
                 motion?: components["schemas"]["PreferenceMotion"];
                 sidebar?: components["schemas"]["PreferenceSidebar"];
                 language?: components["schemas"]["PreferenceLanguage"];
+                week_start?: components["schemas"]["PreferenceWeekStart"];
+                time_format?: components["schemas"]["PreferenceTimeFormat"];
             };
         };
         /** @description Payload of `preferences.changed`, with every key after the change. Delivered only to the person. */
         PreferencesChangedPayload: {
             preferences: components["schemas"]["Preferences"];
         };
-        /** @description Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md. */
+        /** @description Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md. */
         SetNotificationPreferencesArgs: {
+            /**
+             * Format: date-time
+             * @description Pause pushes until this time; null resumes them. Left out, the pause stays as it is.
+             */
+            push_paused_until?: string | null;
+            /** @description A daily window in which nothing is pushed; null removes it. Left out, it stays as it is. */
+            push_quiet_hours?: components["schemas"]["PushQuietHours"] | null;
             /** @description Per reason, whether to push. Reasons not given keep their current setting. */
-            push: {
+            push?: {
                 mentioned?: boolean;
                 assigned?: boolean;
                 review_requested?: boolean;
                 proposal_decided?: boolean;
+                replied?: boolean;
                 commented?: boolean;
                 status_changed?: boolean;
+                project_update_posted?: boolean;
                 change_set_waiting?: boolean;
                 change_set_decided?: boolean;
             };
@@ -3675,6 +4355,58 @@ export interface components {
              * @enum {string}
              */
             name: "deleteComment";
+        };
+        AddReactionMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "addReaction";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["AddReactionArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "addReaction";
+        };
+        RemoveReactionMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "removeReaction";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RemoveReactionArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "removeReaction";
+        };
+        ResolveCommentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "resolveComment";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ResolveCommentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "resolveComment";
+        };
+        UnresolveCommentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "unresolveComment";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UnresolveCommentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "unresolveComment";
         };
         AddAttachmentMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -4001,6 +4733,227 @@ export interface components {
              */
             name: "deleteRelease";
         };
+        PostProjectUpdateMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "postProjectUpdate";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["PostProjectUpdateArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "postProjectUpdate";
+        };
+        DeleteProjectUpdateMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteProjectUpdate";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteProjectUpdateArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteProjectUpdate";
+        };
+        CreateDocumentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createDocument";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateDocumentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createDocument";
+        };
+        UpdateDocumentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateDocument";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateDocumentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateDocument";
+        };
+        DeleteDocumentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteDocument";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteDocumentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteDocument";
+        };
+        LogWorkMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "logWork";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["LogWorkArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "logWork";
+        };
+        DeleteWorklogMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteWorklog";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteWorklogArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteWorklog";
+        };
+        AddProjectLinkMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "addProjectLink";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["AddProjectLinkArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "addProjectLink";
+        };
+        RemoveProjectLinkMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "removeProjectLink";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RemoveProjectLinkArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "removeProjectLink";
+        };
+        CreateItemTemplateMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createItemTemplate";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateItemTemplateArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createItemTemplate";
+        };
+        UpdateItemTemplateMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateItemTemplate";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateItemTemplateArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateItemTemplate";
+        };
+        DeleteItemTemplateMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteItemTemplate";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteItemTemplateArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteItemTemplate";
+        };
+        CreateInitiativeMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "createInitiative";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["CreateInitiativeArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "createInitiative";
+        };
+        UpdateInitiativeMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "updateInitiative";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UpdateInitiativeArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "updateInitiative";
+        };
+        DeleteInitiativeMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "deleteInitiative";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["DeleteInitiativeArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "deleteInitiative";
+        };
+        AddInitiativeProjectMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "addInitiativeProject";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["AddInitiativeProjectArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "addInitiativeProject";
+        };
+        RemoveInitiativeProjectMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "removeInitiativeProject";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["RemoveInitiativeProjectArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "removeInitiativeProject";
+        };
         CreateTeamMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "createTeam";
@@ -4143,6 +5096,19 @@ export interface components {
              * @enum {string}
              */
             name: "rejectProposal";
+        };
+        ReopenProposalMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "reopenProposal";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ReopenProposalArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "reopenProposal";
         };
         UpdateWorkspaceSettingsMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -4378,6 +5344,32 @@ export interface components {
              */
             name: "enableAgent";
         };
+        PauseAgentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "pauseAgent";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["PauseAgentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "pauseAgent";
+        };
+        ResumeAgentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "resumeAgent";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ResumeAgentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "resumeAgent";
+        };
         InviteMemberMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "inviteMember";
@@ -4429,6 +5421,58 @@ export interface components {
              * @enum {string}
              */
             name: "removeMember";
+        };
+        ClaimItemMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "claimItem";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ClaimItemArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "claimItem";
+        };
+        ReleaseClaimMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "releaseClaim";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ReleaseClaimArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "releaseClaim";
+        };
+        FollowProjectMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "followProject";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["FollowProjectArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "followProject";
+        };
+        UnfollowProjectMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "unfollowProject";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["UnfollowProjectArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "unfollowProject";
         };
         WatchItemMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
@@ -4662,7 +5706,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddReactionMutation"] | components["schemas"]["RemoveReactionMutation"] | components["schemas"]["ResolveCommentMutation"] | components["schemas"]["UnresolveCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["PostProjectUpdateMutation"] | components["schemas"]["DeleteProjectUpdateMutation"] | components["schemas"]["CreateDocumentMutation"] | components["schemas"]["UpdateDocumentMutation"] | components["schemas"]["DeleteDocumentMutation"] | components["schemas"]["LogWorkMutation"] | components["schemas"]["DeleteWorklogMutation"] | components["schemas"]["AddProjectLinkMutation"] | components["schemas"]["RemoveProjectLinkMutation"] | components["schemas"]["CreateItemTemplateMutation"] | components["schemas"]["UpdateItemTemplateMutation"] | components["schemas"]["DeleteItemTemplateMutation"] | components["schemas"]["CreateInitiativeMutation"] | components["schemas"]["UpdateInitiativeMutation"] | components["schemas"]["DeleteInitiativeMutation"] | components["schemas"]["AddInitiativeProjectMutation"] | components["schemas"]["RemoveInitiativeProjectMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["ReopenProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["PauseAgentMutation"] | components["schemas"]["ResumeAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["ClaimItemMutation"] | components["schemas"]["ReleaseClaimMutation"] | components["schemas"]["FollowProjectMutation"] | components["schemas"]["UnfollowProjectMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -4679,10 +5723,43 @@ export interface components {
             /** @description Only on the sync socket, with status rejected and reason_key problem.rate_limited: resend the mutation with the same client_mutation_id after this many seconds. Nothing was stored. */
             retry_after_seconds?: number;
         };
+        /**
+         * @description How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+         * @default points
+         * @enum {string}
+         */
+        EstimateScale: "points" | "fibonacci" | "tshirt" | "hours";
+        /**
+         * @description How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+         * @default relay
+         * @enum {string}
+         */
+        ProjectMethod: "scrum" | "kanban" | "relay";
+        /**
+         * @description Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+         * @default active
+         * @enum {string}
+         */
+        ProjectState: "planned" | "active" | "paused" | "completed" | "cancelled";
         Project: {
             /** Format: uuid */
             id: string;
             key: string;
+            /** @description One emoji shown next to the name, or null for the default icon. Always present in responses and events; export documents written before icons existed leave it out. */
+            icon?: string | null;
+            /**
+             * Format: date
+             * @description The planned start day, or null. Always present in responses and events; export documents written before project dates existed leave it out.
+             */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The planned day to finish, or null. Not before `starts_on`. Always present in responses and events; export documents written before project dates existed leave it out.
+             */
+            target_on?: string | null;
+            state?: components["schemas"]["ProjectState"];
+            estimate_scale?: components["schemas"]["EstimateScale"];
+            method?: components["schemas"]["ProjectMethod"];
             description_md: string;
             /** Format: uuid */
             lead_actor_id: string | null;
@@ -4709,13 +5786,15 @@ export interface components {
             id: string;
             /** Format: uuid */
             project_id: string;
-            /** @description Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue. */
+            /** @description Message key of a default status (status.backlog, status.todo, status.in_progress, status.review, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue. */
             name_key: string | null;
             /** @description Custom name; null for a default status shown through name_key. */
             name: string | null;
             /** @enum {string} */
-            category: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+            category: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
             position: number;
+            /** @description How many items the status should hold at most, or null for no limit. Always present in responses and events; export documents written before limits existed leave it out. */
+            wip_limit?: number | null;
             version: number;
         };
         Label: {
@@ -4726,6 +5805,13 @@ export interface components {
             name: string;
             /** @enum {string} */
             color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            /** @description What the label means; empty when not described. Always present in responses and events; export documents written before label descriptions existed leave it out. */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description The label group this label belongs to, or null for a top-level label. A label that other labels belong to is a group and is never put on items. Always present in responses and events; export documents written before label groups existed leave it out.
+             */
+            parent_label_id?: string | null;
             version: number;
         };
         /**
@@ -4752,6 +5838,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description What the view is for; empty when not described. */
+            description: string;
             scope: {
                 /** @enum {string} */
                 kind: "workspace" | "team" | "project";
@@ -5005,6 +6093,8 @@ export interface components {
                 labels: components["schemas"]["Label"][];
                 cycles: components["schemas"]["Cycle"][];
                 releases: components["schemas"]["Release"][];
+                /** @description Ordered by name, then id; see specs/item-templates.md */
+                item_templates: components["schemas"]["ItemTemplate"][];
                 /** @description Explicit project members, sorted by id; see specs/permissions.md */
                 member_actor_ids: string[];
             }[];
@@ -5016,6 +6106,8 @@ export interface components {
             fields: components["schemas"]["Field"][];
             /** @description Workspace-wide automations, then those of the projects in projects, each ordered by id (creation order); disabled ones included */
             automations: components["schemas"]["Automation"][];
+            /** @description Every initiative, by name then id, each with the projects in it that the caller can see; empty for guests. See specs/initiatives.md. */
+            initiatives: components["schemas"]["Initiative"][];
             /** @description Installed apps, ordered by manifest id */
             apps: {
                 /** Format: uuid */
@@ -5037,6 +6129,8 @@ export interface components {
             description_md: string;
             /** @enum {string} */
             color_token: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+            /** @description One emoji shown next to the name, or null for the default icon. Always present in responses and events; export documents written before team icons existed leave it out. */
+            icon?: string | null;
             /** @description People and agents in the team, sorted by id */
             member_actor_ids: string[];
             version: number;
@@ -5077,6 +6171,8 @@ export interface components {
             starts_on: string;
             /** Format: date */
             ends_on: string;
+            /** @description What the cycle sets out to achieve; empty when it has none. Optional in export documents written before cycles had goals. */
+            goal?: string;
             version: number;
         };
         ItemLink: {
@@ -5087,11 +6183,134 @@ export interface components {
             /** @enum {string} */
             kind: "blocks" | "relates" | "duplicates";
         };
+        /**
+         * @description How a project is going, as its update says.
+         * @enum {string}
+         */
+        ProjectHealth: "on_track" | "at_risk" | "off_track";
+        /** @description A post on how a project is going. See specs/mutations/postProjectUpdate.md. */
+        ProjectUpdate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            author_actor_id: string;
+            /**
+             * Format: uuid
+             * @description The principal an agent or app posted for; null when the author posted for itself.
+             */
+            on_behalf_of_actor_id: string | null;
+            health: components["schemas"]["ProjectHealth"];
+            body_md: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description A web page a project points to. See specs/mutations/addProjectLink.md. */
+        ProjectLink: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uri */
+            url: string;
+            title: string;
+            /** Format: uuid */
+            created_by_actor_id: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description A long-form page that belongs to a project, such as a spec, a plan or meeting notes. See specs/mutations/createDocument.md. */
+        Document: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            title: string;
+            body_md: string;
+            /** Format: uuid */
+            created_by_actor_id: string;
+            /**
+             * Format: uuid
+             * @description Who last changed the title or body.
+             */
+            updated_by_actor_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /**
+             * Format: int64
+             * @description Goes up by one with every change; pass it as expected_version to updateDocument.
+             */
+            version: number;
+        };
+        /** @description A project's starting point for new items. See specs/item-templates.md. */
+        ItemTemplate: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            title: string;
+            body_md: string;
+            priority: number;
+            estimate: number | null;
+            /**
+             * Format: uuid
+             * @description The status new items start in; null for the project's default. Optional in export documents written before templates had a status.
+             */
+            status_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Who new items are assigned to; null for nobody. Optional in export documents written before templates had an assignee.
+             */
+            assignee_actor_id?: string | null;
+            /** @description Sorted by id. */
+            label_ids: string[];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
+         * @description Where an initiative stands.
+         * @default planned
+         * @enum {string}
+         */
+        InitiativeStatus: "planned" | "active" | "completed";
+        /** @description A workspace-wide goal that groups projects. See specs/initiatives.md. */
+        Initiative: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description_md: string;
+            status: components["schemas"]["InitiativeStatus"];
+            /** Format: uuid */
+            lead_actor_id: string | null;
+            /** Format: date */
+            target_on: string | null;
+            /** @description The projects in it that the reader can see, sorted by id. */
+            project_ids: string[];
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         Comment: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             item_id: string;
+            /**
+             * Format: uuid
+             * @description The top-level comment this one replies to, or null for a top-level comment. Always present in responses and events; export documents written before replies existed leave it out.
+             */
+            parent_comment_id?: string | null;
             /** Format: uuid */
             author_actor_id: string;
             /** Format: uuid */
@@ -5101,6 +6320,46 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             edited_at?: string | null;
+            /** @description Emoji reactions, ordered by each emoji's earliest reaction still present. Always present in responses and events; export documents written before reactions existed leave it out. */
+            reactions?: components["schemas"]["Reaction"][];
+            /**
+             * Format: date-time
+             * @description When the thread was resolved, or null while it is open. Only top-level comments are resolved, and a resolved thread includes its replies; clients usually collapse it. Always present in responses and events; export documents written before resolving existed leave it out.
+             */
+            resolved_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Who resolved the thread, or null while it is open. Present whenever `resolved_at` is.
+             */
+            resolved_by_actor_id?: string | null;
+        };
+        Reaction: {
+            emoji: string;
+            /** @description Who reacted with this emoji, earliest first. */
+            actor_ids: string[];
+        };
+        /** @description Time an actor spent on an item on one day. See specs/mutations/logWork.md. */
+        Worklog: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            item_id: string;
+            /**
+             * Format: uuid
+             * @description Who spent the time and logged it.
+             */
+            actor_id: string;
+            /**
+             * Format: uuid
+             * @description The principal an agent or app logged the time for; null when the actor logged it for itself.
+             */
+            on_behalf_of_actor_id: string | null;
+            minutes: number;
+            /** Format: date */
+            spent_on: string;
+            note: string;
+            /** Format: date-time */
+            created_at: string;
         };
         Attachment: {
             /** Format: uuid */
@@ -5211,7 +6470,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "commented" | "status_changed" | "change_set_waiting" | "change_set_decided";
+            reason: "mentioned" | "assigned" | "review_requested" | "proposal_decided" | "replied" | "commented" | "status_changed" | "project_update_posted" | "change_set_waiting" | "change_set_decided";
             event: components["schemas"]["Event"];
             /** Format: uuid */
             item_id: string | null;
@@ -5224,7 +6483,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "attachment.added" | "attachment.removed" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "project_update.posted" | "project_update.deleted" | "document.created" | "document.updated" | "document.deleted" | "project_link.added" | "project_link.removed" | "item_template.created" | "item_template.updated" | "item_template.deleted" | "initiative.created" | "initiative.updated" | "initiative.deleted" | "initiative.project_added" | "initiative.project_removed" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "comment.reaction_added" | "comment.reaction_removed" | "comment.resolved" | "comment.unresolved" | "attachment.added" | "attachment.removed" | "worklog.logged" | "worklog.deleted" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.reopened" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.paused" | "agent.resumed" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "project.follow_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -5253,6 +6512,34 @@ export interface components {
                 features?: {
                     from: string[];
                     to: string[];
+                };
+                icon?: {
+                    from: string | null;
+                    to: string | null;
+                };
+                starts_on?: {
+                    /** Format: date */
+                    from: string | null;
+                    /** Format: date */
+                    to: string | null;
+                };
+                target_on?: {
+                    /** Format: date */
+                    from: string | null;
+                    /** Format: date */
+                    to: string | null;
+                };
+                state?: {
+                    from: components["schemas"]["ProjectState"];
+                    to: components["schemas"]["ProjectState"];
+                };
+                estimate_scale?: {
+                    from: components["schemas"]["EstimateScale"];
+                    to: components["schemas"]["EstimateScale"];
+                };
+                method?: {
+                    from: components["schemas"]["ProjectMethod"];
+                    to: components["schemas"]["ProjectMethod"];
                 };
                 name?: {
                     from: string;
@@ -5298,6 +6585,10 @@ export interface components {
         StatusUpdatedPayload: {
             /** @description Only the fields that changed, each with its value before and after. */
             changes: {
+                wip_limit?: {
+                    from: number | null;
+                    to: number | null;
+                };
                 name_key?: {
                     from: string | null;
                     to: string | null;
@@ -5308,9 +6599,9 @@ export interface components {
                 };
                 category?: {
                     /** @enum {string} */
-                    from: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                    from: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
                     /** @enum {string} */
-                    to: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                    to: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
                 };
                 position?: {
                     from: number;
@@ -5334,6 +6625,16 @@ export interface components {
             /** @description Only the fields that changed, each with its value before and after. */
             changes: {
                 name?: {
+                    from: string;
+                    to: string;
+                };
+                parent_label_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                description?: {
                     from: string;
                     to: string;
                 };
@@ -5371,6 +6672,10 @@ export interface components {
                     /** Format: date */
                     from: string;
                     /** Format: date */
+                    to: string;
+                };
+                goal?: {
+                    from: string;
                     to: string;
                 };
             };
@@ -5435,6 +6740,10 @@ export interface components {
                     from: string;
                     to: string;
                 };
+                icon?: {
+                    from: string | null;
+                    to: string | null;
+                };
             };
             /** @description The team version after this change. */
             version: number;
@@ -5448,6 +6757,10 @@ export interface components {
             /** @description Only the fields that changed, each with its value before and after. */
             changes: {
                 name?: {
+                    from: string;
+                    to: string;
+                };
+                description?: {
                     from: string;
                     to: string;
                 };
@@ -5499,6 +6812,68 @@ export interface components {
         };
         /** @description Payload of `release.deleted`. Implies clearing the release on every item. */
         ReleaseDeletedPayload: Record<string, never>;
+        /** @description Payload of `project_update.posted`. */
+        ProjectUpdatePostedPayload: {
+            update: components["schemas"]["ProjectUpdate"];
+        };
+        /** @description Payload of `project_update.deleted`. */
+        ProjectUpdateDeletedPayload: Record<string, never>;
+        /** @description Payload of `project_link.added`. */
+        ProjectLinkAddedPayload: {
+            link: components["schemas"]["ProjectLink"];
+        };
+        /** @description Payload of `project_link.removed`. */
+        ProjectLinkRemovedPayload: Record<string, never>;
+        /** @description Payload of `document.created`. */
+        DocumentCreatedPayload: {
+            document: components["schemas"]["Document"];
+        };
+        /** @description Payload of `document.updated`. */
+        DocumentUpdatedPayload: {
+            /** @description The changed fields (title, body_md), `{from, to}` each. */
+            changes: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Payload of `document.deleted`. */
+        DocumentDeletedPayload: Record<string, never>;
+        /** @description Payload of `item_template.created`. */
+        ItemTemplateCreatedPayload: {
+            item_template: components["schemas"]["ItemTemplate"];
+        };
+        /** @description Payload of `item_template.updated`. */
+        ItemTemplateUpdatedPayload: {
+            /** @description The changed fields (name, title, body_md, priority, estimate, status_id, assignee_actor_id, label_ids), `{from, to}` each. */
+            changes: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Payload of `item_template.deleted`. */
+        ItemTemplateDeletedPayload: Record<string, never>;
+        /** @description Payload of `initiative.created`. The initiative has no projects yet. */
+        InitiativeCreatedPayload: {
+            initiative: components["schemas"]["Initiative"];
+        };
+        /** @description Payload of `initiative.updated`. */
+        InitiativeUpdatedPayload: {
+            /** @description The changed fields (name, description_md, status, lead_actor_id, target_on), `{from, to}` each. */
+            changes: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Payload of `initiative.deleted`. */
+        InitiativeDeletedPayload: Record<string, never>;
+        /** @description Payload of `initiative.project_added` and `initiative.project_removed`. The event's subject carries the project too, so only readers who can see it receive the event. */
+        InitiativeProjectPayload: {
+            /** Format: uuid */
+            project_id: string;
+        };
         /** @description Payload of `cycle.deleted`. Implies clearing the cycle on every item. */
         CycleDeletedPayload: Record<string, never>;
         /** @description Payload of `item.created`. Full snapshot. */
@@ -5566,6 +6941,18 @@ export interface components {
                 estimate?: {
                     from: number | null;
                     to: number | null;
+                };
+                claimed_by_actor_id?: {
+                    /** Format: uuid */
+                    from: string | null;
+                    /** Format: uuid */
+                    to: string | null;
+                };
+                claim_expires_at?: {
+                    /** Format: date-time */
+                    from: string | null;
+                    /** Format: date-time */
+                    to: string | null;
                 };
                 project_id?: {
                     /** Format: uuid */
@@ -5685,12 +7072,58 @@ export interface components {
             /** Format: uuid */
             item_id: string;
         };
+        /** @description Payload of `comment.reaction_added` and `comment.reaction_removed`. */
+        CommentReactionPayload: {
+            /**
+             * Format: uuid
+             * @description The comment's item.
+             */
+            item_id: string;
+            emoji: string;
+            /**
+             * Format: uuid
+             * @description Who reacted. For a live reaction this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
+             */
+            actor_id: string;
+        };
+        /** @description Payload of `comment.resolved`. */
+        CommentResolvedPayload: {
+            /**
+             * Format: uuid
+             * @description The comment's item.
+             */
+            item_id: string;
+            /** Format: date-time */
+            resolved_at: string;
+            /**
+             * Format: uuid
+             * @description Who resolved the thread. For a live change this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
+             */
+            resolved_by_actor_id: string;
+        };
+        /** @description Payload of `comment.unresolved`. */
+        CommentUnresolvedPayload: {
+            /**
+             * Format: uuid
+             * @description The comment's item.
+             */
+            item_id: string;
+        };
         /** @description Payload of `attachment.added`. */
         AttachmentAddedPayload: {
             attachment: components["schemas"]["Attachment"];
         };
         /** @description Payload of `attachment.removed`. */
         AttachmentRemovedPayload: {
+            /** Format: uuid */
+            item_id: string;
+        };
+        /** @description Payload of `worklog.logged`. */
+        WorklogLoggedPayload: {
+            worklog: components["schemas"]["Worklog"];
+        };
+        /** @description Payload of `worklog.deleted`. */
+        WorklogDeletedPayload: {
             /** Format: uuid */
             item_id: string;
         };
@@ -5711,6 +7144,11 @@ export interface components {
             /** Format: uuid */
             reviewed_by_actor_id: string;
             reason_md?: string | null;
+        };
+        /** @description Payload of `proposal.reopened`. */
+        ProposalReopenedPayload: {
+            /** Format: uuid */
+            reopened_by_actor_id: string;
         };
         /** @description Payload of `proposal.conflict`. */
         ProposalConflictPayload: {
@@ -5733,6 +7171,13 @@ export interface components {
         ActorDisabledPayload: Record<string, never>;
         /** @description Payload of `actor.enabled`. */
         ActorEnabledPayload: Record<string, never>;
+        /** @description Payload of `agent.paused`. */
+        AgentPausedPayload: {
+            /** Format: date-time */
+            paused_at: string;
+        };
+        /** @description Payload of `agent.resumed`. */
+        AgentResumedPayload: Record<string, never>;
         /** @description Payload of `agent.updated`. */
         AgentUpdatedPayload: {
             /** @description Only the fields that changed, each with its value before and after. */
@@ -5988,6 +7433,10 @@ export interface components {
         ItemWatchChangedPayload: {
             watching: boolean;
         };
+        /** @description Payload of `project.follow_changed`. Delivered only to the person who chose. */
+        ProjectFollowChangedPayload: {
+            following: boolean;
+        };
         /** @description Payload of `notification.created`. Delivered only to the recipient. Never sent to apps or webhooks. */
         NotificationCreatedPayload: {
             notification: components["schemas"]["Notification"];
@@ -6022,18 +7471,36 @@ export interface components {
         NotificationUnsnoozedPayload: {
             notification_ids: string[];
         };
-        /** @description Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off. */
+        /** @description Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off. */
         NotificationPreferences: {
+            /**
+             * Format: date-time
+             * @description While this time is in the future, no notification is pushed to the person's devices. Notifications still reach the inbox. Null when pushes are not paused.
+             */
+            push_paused_until: string | null;
+            /** @description A daily window in which nothing is pushed to the person's devices, or null. */
+            push_quiet_hours: components["schemas"]["PushQuietHours"] | null;
             push: {
                 mentioned: boolean;
                 assigned: boolean;
                 review_requested: boolean;
                 proposal_decided: boolean;
+                replied: boolean;
                 commented: boolean;
                 status_changed: boolean;
+                project_update_posted: boolean;
                 change_set_waiting: boolean;
                 change_set_decided: boolean;
             };
+        };
+        /** @description A daily window, on the wall clock of a time zone, in which nothing is pushed to the person's devices. A window whose end is not after its start runs over midnight, such as 22:00 to 07:00. The start is inside the window and the end is not. */
+        PushQuietHours: {
+            /** @description Time of day as HH:MM, 24-hour clock. */
+            start: string;
+            /** @description Time of day as HH:MM, 24-hour clock. Must differ from start. */
+            end: string;
+            /** @description An IANA time zone name, such as Europe/Prague. */
+            time_zone: string;
         };
         /** @description Payload of `notification.preferences_changed`. Delivered only to the person. */
         NotificationPreferencesChangedPayload: {
@@ -6041,6 +7508,13 @@ export interface components {
             push: {
                 [key: string]: boolean;
             };
+            /**
+             * Format: date-time
+             * @description Until when pushes are paused after the change, or null.
+             */
+            push_paused_until: string | null;
+            /** @description The quiet hours after the change, or null. */
+            push_quiet_hours: components["schemas"]["PushQuietHours"] | null;
         };
         /** @description Payload of `access.revoked`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient deletes the subject and everything under it from local state. */
         AccessRevokedPayload: {
@@ -6055,7 +7529,7 @@ export interface components {
         };
         EventSubject: {
             /** @enum {string} */
-            kind: "project" | "status" | "label" | "cycle" | "release" | "team" | "view" | "item" | "comment" | "attachment" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "settings" | "field" | "automation" | "change_set" | "model_provider" | "notification";
+            kind: "project" | "status" | "label" | "cycle" | "release" | "project_update" | "item_template" | "document" | "project_link" | "initiative" | "team" | "view" | "item" | "comment" | "attachment" | "worklog" | "proposal" | "actor" | "app" | "invitation" | "export" | "import" | "settings" | "field" | "automation" | "change_set" | "model_provider" | "notification";
             /** Format: uuid */
             id: string;
             /**
@@ -6121,6 +7595,11 @@ export interface components {
              * @description The current OAuth client, if credentials exist
              */
             client_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When a person paused the agent (pauseAgent); null while it may work. A paused agent keeps its credentials and can read, but every mutation it sends is rejected with agent.paused.
+             */
+            paused_at?: string | null;
         };
         AgentStats: {
             /** Format: uuid */
@@ -6776,6 +8255,18 @@ export interface components {
                 actor_id: string;
             }[];
             proposals: components["schemas"]["Proposal"][];
+            /** @description Absent in documents from before project updates existed */
+            project_updates?: components["schemas"]["ProjectUpdate"][];
+            /** @description Absent in documents from before item templates existed */
+            item_templates?: components["schemas"]["ItemTemplate"][];
+            /** @description Initiatives with at least one exported project, listing only exported projects. Absent in documents from before initiatives existed */
+            initiatives?: components["schemas"]["Initiative"][];
+            /** @description Absent in documents from before project documents existed */
+            documents?: components["schemas"]["Document"][];
+            /** @description Worklogs of the exported items. Absent in documents from before worklogs existed */
+            worklogs?: components["schemas"]["Worklog"][];
+            /** @description Absent in documents from before project links existed */
+            project_links?: components["schemas"]["ProjectLink"][];
             /** @description Every actor the document refers to. Never emails, credentials or secrets. */
             actors: (components["schemas"]["Actor"] & {
                 /** @enum {string} */
@@ -6892,6 +8383,10 @@ export interface components {
                     cycles: components["schemas"]["Cycle"][];
                     /** @description Unreleased first, by target day, then released ones, newest first */
                     releases: components["schemas"]["Release"][];
+                    /** @description Whether the caller follows the project's updates (specs/notifications.md). Present for humans only. */
+                    following?: boolean;
+                    /** @description The project's newest update, with its health, or null when it has none. See specs/mutations/postProjectUpdate.md. */
+                    latest_update: components["schemas"]["ProjectUpdate"] | null;
                 };
             };
         };
@@ -6903,6 +8398,8 @@ export interface components {
             content: {
                 "application/json": {
                     projects: components["schemas"]["Project"][];
+                    /** @description The newest update of each project on this page that has one, so a list can show every project's health in one request. Ordered by project id. See specs/mutations/postProjectUpdate.md. */
+                    latest_updates: components["schemas"]["ProjectUpdate"][];
                     next_cursor: string | null;
                 };
             };
@@ -6947,6 +8444,52 @@ export interface components {
                 };
             };
         };
+        /** @description Project updates, newest first */
+        ProjectUpdateList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    updates: components["schemas"]["ProjectUpdate"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
+        /** @description Documents, most recently changed first */
+        DocumentList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    documents: components["schemas"]["Document"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
+        /** @description Item templates, by name */
+        ItemTemplateList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    templates: components["schemas"]["ItemTemplate"][];
+                };
+            };
+        };
+        /** @description Initiatives, by name */
+        InitiativeList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    initiatives: components["schemas"]["Initiative"][];
+                };
+            };
+        };
         /** @description Comments */
         CommentList: {
             headers: {
@@ -6955,6 +8498,23 @@ export interface components {
             content: {
                 "application/json": {
                     comments: components["schemas"]["Comment"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
+        /** @description Worklogs, latest day first, with the item total */
+        WorklogList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    worklogs: components["schemas"]["Worklog"][];
+                    /**
+                     * Format: int64
+                     * @description Minutes logged on the item in total
+                     */
+                    total_minutes: number;
                     next_cursor: string | null;
                 };
             };
@@ -6977,6 +8537,18 @@ export interface components {
         };
         /** @description Events about the item, newest first */
         Timeline: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    events: components["schemas"]["Event"][];
+                    next_cursor: string | null;
+                };
+            };
+        };
+        /** @description Events the actor made, newest first */
+        ActorActivity: {
             headers: {
                 [name: string]: unknown;
             };
@@ -7016,6 +8588,7 @@ export interface components {
         projectId: string;
         teamId: string;
         itemId: string;
+        actorId: string;
         /** @description The app actor id (App.id) */
         appId: string;
         requestId: string;
@@ -7036,6 +8609,8 @@ export interface operations {
                 archived?: boolean;
                 /** @description Only projects of this team */
                 team?: string;
+                /** @description Only projects in this state */
+                state?: components["schemas"]["ProjectState"];
                 /** @description Opaque cursor from a previous next_cursor */
                 cursor?: components["parameters"]["cursor"];
                 limit?: components["parameters"]["limit"];
@@ -7239,6 +8814,19 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    listInitiatives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["InitiativeList"];
+            403: components["responses"]["Problem"];
+        };
+    };
     listTeams: {
         parameters: {
             query?: {
@@ -7308,12 +8896,157 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    listProjectUpdates: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProjectUpdateList"];
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listDocuments: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["DocumentList"];
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listProjectLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        links: components["schemas"]["ProjectLink"][];
+                    };
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listItemTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["projectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ItemTemplateList"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    claimNextItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Only items with at least one of these labels, for example the areas an agent is suited for. */
+                    label_ids?: string[];
+                    /**
+                     * @description The claim's lease, as for claimItem.
+                     * @default 30
+                     */
+                    lease_minutes?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The claimed item, or why there is none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     listItems: {
         parameters: {
             query?: {
                 /** @description Status id */
                 status?: string;
-                status_category?: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                status_category?: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
                 assignee?: string;
                 /** @description Label id */
                 label?: string;
@@ -7408,7 +9141,7 @@ export interface operations {
                 q?: string;
                 /** @description Project id; omit to search every project the caller can see */
                 project?: string;
-                status_category?: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+                status_category?: "backlog" | "todo" | "in_progress" | "review" | "done" | "cancelled";
                 /** @description Actor id of the assignee */
                 assignee?: string;
                 /** @description Opaque cursor from a previous next_cursor */
@@ -7526,6 +9259,27 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["CommentList"];
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listWorklogs: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path: {
+                itemId: components["parameters"]["itemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["WorklogList"];
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
@@ -8384,6 +10138,29 @@ export interface operations {
                     };
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getActorActivity: {
+        parameters: {
+            query?: {
+                /** @description Only events about this project and what is in it */
+                project?: string;
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path: {
+                actorId: components["parameters"]["actorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ActorActivity"];
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
