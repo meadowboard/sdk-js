@@ -2141,6 +2141,10 @@ export interface components {
             /** @description The number of items charted. */
             items: number;
             points: components["schemas"]["InsightPoint"][];
+            /** @description The chart's values over the whole range, as if it were one bucket: for cycle_time and flow, the counts and percentiles of everything completed in it; for burn_up and cumulative_flow, the state at its end. Left out when no bucket was charted. */
+            summary?: {
+                [key: string]: number | null;
+            };
         };
         InsightPoint: {
             /**
@@ -2155,7 +2159,7 @@ export interface components {
         };
         /** @description How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending. */
         ItemOrder: {
-            /** @description A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field). */
+            /** @description A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at, status_changed_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field). */
             field: string;
             /**
              * @default asc
@@ -2178,7 +2182,7 @@ export interface components {
         } | components["schemas"]["ItemFilterCondition"];
         /** @description One condition of an item filter. See specs/filters.md for which operators and values each field takes. */
         ItemFilterCondition: {
-            field: ("project" | "team" | "status" | "status_category" | "priority" | "assignee" | "created_by" | "label" | "cycle" | "release" | "parent" | "start_on" | "due_on" | "estimate" | "created_at" | "updated_at" | "confidential") | string;
+            field: ("project" | "team" | "status" | "status_category" | "priority" | "assignee" | "created_by" | "label" | "cycle" | "release" | "parent" | "start_on" | "due_on" | "estimate" | "created_at" | "updated_at" | "status_changed_at" | "confidential") | string;
             /** @enum {string} */
             op: "in" | "not_in" | "has_any" | "has_all" | "has_none" | "before" | "on_or_before" | "after" | "on_or_after" | "eq" | "lt" | "lte" | "gt" | "gte" | "is_set" | "is_not_set";
             /** @description A list for in, not_in and the label operators; a date, instant, number, string or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd". */
@@ -2261,6 +2265,11 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /**
+             * Format: date-time
+             * @description When the item entered its current status: when it was created, or its status last changed (setStatus, or moveItem to another project). Moving the items of a deleted status to its replacement keeps it. Always present in responses and events; export documents may leave it out, and such items import with their created_at (specs/data-model.md, Rules).
+             */
+            status_changed_at?: string;
         };
         ModelProviderInput: {
             /** @enum {string} */
@@ -5988,7 +5997,7 @@ export interface components {
         /** @description A field items can be grouped by. Items with several labels appear in the group of each label. field:<key> groups by a custom field defined in the workspace; see specs/views.md, Custom fields. */
         ViewGroupField: ("status" | "status_category" | "priority" | "assignee" | "label" | "cycle" | "release" | "project" | "team" | "parent") | string;
         /** @description An item property a view shows. field:<key> shows the value of a custom field defined in the workspace. */
-        ViewProperty: ("key" | "status" | "priority" | "assignee" | "labels" | "cycle" | "release" | "start_on" | "due_on" | "estimate" | "project" | "parent" | "created_at" | "updated_at") | string;
+        ViewProperty: ("key" | "status" | "priority" | "assignee" | "labels" | "cycle" | "release" | "start_on" | "due_on" | "estimate" | "project" | "parent" | "created_at" | "updated_at" | "status_changed_at") | string;
         /** @description Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project. */
         ViewScope: {
             /** @enum {string} */
@@ -7066,6 +7075,13 @@ export interface components {
                     /** Format: uuid */
                     from: string;
                     /** Format: uuid */
+                    to: string;
+                };
+                /** @description Changes together with status_id, except when a deleted status's items move to its replacement. */
+                status_changed_at?: {
+                    /** Format: date-time */
+                    from: string;
+                    /** Format: date-time */
                     to: string;
                 };
                 assignee_actor_id?: {
