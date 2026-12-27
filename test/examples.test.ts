@@ -9,6 +9,7 @@ import { run as autoLabel } from "../examples/auto-label.js";
 import { run as findDuplicates } from "../examples/find-duplicates.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
+import { run as stuckWork } from "../examples/stuck-work.js";
 import { welcomeApp } from "../examples/welcome-app.js";
 import { createWebhookVerifier } from "../src/index.js";
 
@@ -50,6 +51,42 @@ describe("examples", () => {
     const lines: string[] = [];
     await listItems(mb, "0193c9e2-0000-7000-8000-000000000002", (l) => lines.push(l));
     expect(lines).toEqual(["#1\tFirst", "#2\tSecond"]);
+  });
+
+  it("stuck-work lists what has taken longer than 85% of finished work, oldest first", async () => {
+    const bodies: Record<string, any> = {};
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const path = new URL(req.url).pathname;
+        bodies[path] = await req.json();
+        if (path === "/v1/insights/series")
+          return json({
+            chart: "cycle_time",
+            interval: "week",
+            measure: "count",
+            time_zone: "UTC",
+            items: 9,
+            points: [],
+            summary: { completed: 9, p50_hours: 30, p85_hours: 120 },
+          });
+        return json({
+          items: [{ ...item(7, "Migrate the billing exports"), status_changed_at: "2026-12-08T12:00:00Z" }],
+          next_cursor: null,
+        });
+      },
+    });
+    const lines: string[] = [];
+    await stuckWork(mb, "0193c9e2-0000-7000-8000-000000000002", (l) => lines.push(l), Date.parse("2026-12-20T12:00:00Z"));
+    expect(lines).toEqual([
+      "85% of the work finished in the last 12 weeks took 5d or less. Taking longer:",
+      "#7\t12d\tMigrate the billing exports",
+    ]);
+    expect(bodies["/v1/insights/series"]).toMatchObject({ chart: "cycle_time", interval: "week", from: "2026-09-28", to: "2026-12-20" });
+    expect(bodies["/v1/items/query"]).toMatchObject({
+      filter: { all: [{ field: "project" }, { field: "status_category" }, { field: "status_changed_at", op: "before", value: "2026-12-15T12:00:00.000Z" }] },
+      order_by: { field: "status_changed_at", direction: "asc" },
+    });
   });
 
   it("follow-events resumes from and saves the cursor", async () => {
