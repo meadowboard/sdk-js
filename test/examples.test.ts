@@ -10,6 +10,7 @@ import { endedAndNext, run as carryOver } from "../examples/carry-over.js";
 import { run as findDuplicates } from "../examples/find-duplicates.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
+import { run as releaseNotes } from "../examples/release-notes.js";
 import { run as stuckWork } from "../examples/stuck-work.js";
 import { welcomeApp } from "../examples/welcome-app.js";
 import { createWebhookVerifier } from "../src/index.js";
@@ -150,6 +151,70 @@ describe("examples", () => {
 
     expect(endedAndNext(cycles, "2026-12-01")).toEqual({ ended: undefined, next: undefined });
     expect(endedAndNext(cycles, "2027-02-01")).toEqual({ ended: cycles[0], next: undefined });
+  });
+
+  it("release-notes prints a release's finished items and saves them as its description", async () => {
+    const release = (n: number, name: string) => ({
+      id: `0193c9e2-0000-7000-8000-0000000000a${n}`,
+      project_id: "0193c9e2-0000-7000-8000-000000000002",
+      name,
+      description_md: "",
+      starts_on: null,
+      target_on: null,
+      released_at: null,
+      version: 1,
+    });
+    const releases = [release(1, "1.0"), release(2, "Spring launch")];
+    let items = [item(7, "Offline search"), item(9, "Dark mode icons")];
+    const queries: any[] = [];
+    const mutations: any[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const path = new URL(req.url).pathname;
+        if (path === "/v1/projects/0193c9e2-0000-7000-8000-000000000002")
+          return json({ project: { id: "0193c9e2-0000-7000-8000-000000000002", key: "APP", name: "Mobile app" }, releases, cycles: [], labels: [], statuses: [] });
+        if (path === "/v1/items/query") {
+          queries.push(await req.json());
+          return json({ items, next_cursor: null });
+        }
+        mutations.push(await req.json());
+        return json({ status: "applied" });
+      },
+    });
+    const lines: string[] = [];
+    // Names match ignoring case, as the server compares them.
+    await releaseNotes(mb, "0193c9e2-0000-7000-8000-000000000002", "spring LAUNCH", false, (l) => lines.push(l));
+    expect(lines).toEqual(["- Offline search (APP-7)", "- Dark mode icons (APP-9)"]);
+    expect(mutations).toEqual([]);
+    expect(queries[0]).toMatchObject({
+      filter: {
+        all: [
+          { field: "release", op: "in", value: [releases[1]!.id] },
+          { field: "status_category", op: "in", value: ["done"] },
+        ],
+      },
+      order_by: { field: "status_changed_at", direction: "asc" },
+    });
+
+    lines.length = 0;
+    await releaseNotes(mb, "0193c9e2-0000-7000-8000-000000000002", "Spring launch", true, (l) => lines.push(l));
+    expect(lines.at(-1)).toBe("Saved as the description of Spring launch: applied");
+    expect(mutations).toEqual([
+      expect.objectContaining({
+        name: "updateRelease",
+        args: { release_id: releases[1]!.id, fields: { description_md: "- Offline search (APP-7)\n- Dark mode icons (APP-9)" } },
+      }),
+    ]);
+
+    lines.length = 0;
+    await releaseNotes(mb, "0193c9e2-0000-7000-8000-000000000002", "2.0", true, (l) => lines.push(l));
+    expect(lines).toEqual(["The project has no release named 2.0."]);
+    items = [];
+    lines.length = 0;
+    await releaseNotes(mb, "0193c9e2-0000-7000-8000-000000000002", "1.0", true, (l) => lines.push(l));
+    expect(lines).toEqual(["Nothing in 1.0 is finished yet."]);
+    expect(mutations).toHaveLength(1);
   });
 
   it("follow-events resumes from and saves the cursor", async () => {
