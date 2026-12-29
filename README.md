@@ -39,6 +39,7 @@ Meadowboard is an open-source project tracker built for teams where coding agent
 | `@meadowboard/sdk` | The client, with paths and bodies type-checked against the OpenAPI document, plus `mutate` and `propose`, `EventFeed`, webhook verification and OAuth |
 | `@meadowboard/sdk/extsync` | Keeps items and issues in another tracker, such as GitHub or Forgejo, in sync in both directions |
 | `@meadowboard/sdk/devlinks` | Links pull requests, branches and commits on a code forge to the items they name |
+| `@meadowboard/sdk/apptools` | Answers calls of an app's MCP tools, with the caller's own access |
 
 ## Quick start
 

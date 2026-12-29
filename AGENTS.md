@@ -29,6 +29,7 @@ src/events/           Event-stream consumer and pull-feed client with resume by 
 src/webhooks/         Webhook signature verification (HMAC-SHA256, timestamped)
 src/oauth/            OAuth 2.1 client for agents and apps
 src/extsync/          Two-way sync between items and issues in an external tracker
+src/apptools/         Handler for an app's MCP tools, acting for the caller
 src/devlinks/         Links pull requests, branches and commits on a code forge to the items they name
 examples/             Runnable examples, tested in CI
 SPECS_VERSION         The pinned specs-vX.Y.Z release
