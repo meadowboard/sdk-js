@@ -121,6 +121,8 @@ export interface EventPayloads {
   "team.member_added": Schemas["TeamMemberAddedPayload"];
   "team.member_removed": Schemas["TeamMemberRemovedPayload"];
   "team.updated": Schemas["TeamUpdatedPayload"];
+  "timer.started": Schemas["TimerStartedPayload"];
+  "timer.stopped": Schemas["TimerStoppedPayload"];
   "token.issued": Schemas["TokenIssuedPayload"];
   "token.revoked": Schemas["TokenRevokedPayload"];
   "view.created": Schemas["ViewCreatedPayload"];
@@ -248,6 +250,8 @@ export const eventTypes = [
   "team.member_added",
   "team.member_removed",
   "team.updated",
+  "timer.started",
+  "timer.stopped",
   "token.issued",
   "token.revoked",
   "view.created",
