@@ -155,3 +155,18 @@ describe("Linker", () => {
     expect(store.links).toEqual([]);
   });
 });
+
+describe("Linker.linkPullRequest", () => {
+  it("links an item the pull request doesn't name, and keeps it up to date", async () => {
+    const { linker, store, mutations } = setup(todo);
+    const all = store as Store;
+    all.pullRequestLinks = async (repository, number) =>
+      store.links.filter((l) => l.kind === "pull_request" && l.repository === repository && l.ref === number);
+    const pr = { repository: "octo/hello", number: 5, url: prUrl, title: "Fix the crash" };
+    await linker.linkPullRequest(itemId, { ...pr, state: "open" });
+    expect(store.links).toMatchObject([{ itemId, kind: "pull_request", ref: "5", state: "open" }]);
+    await linker.pullRequest({ ...pr, state: "merged" });
+    expect(store.links).toMatchObject([{ itemId, state: "merged" }]);
+    expect(mutations).toEqual([]);
+  });
+});

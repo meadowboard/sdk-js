@@ -29,6 +29,12 @@ export interface Store {
   /** Adds the link, or replaces the one with the same item, kind, repository and ref. */
   putDevLink(link: Link): Promise<void>;
   devLinks(itemId: string): Promise<Link[]>;
+  /**
+   * The links of one pull request. With it, a pull request linked with
+   * {@link Linker.linkPullRequest} stays up to date although it doesn't name
+   * the item.
+   */
+  pullRequestLinks?(repository: string, number: string): Promise<Link[]>;
 }
 
 /** Writes the text the Linker puts on proposals. */
@@ -99,15 +105,7 @@ export class Linker {
   /** Records a pull request event. */
   pullRequest(pr: PullRequestEvent): Promise<void> {
     return this.#serial(async () => {
-      const link: Omit<Link, "itemId"> = {
-        kind: "pull_request",
-        repository: pr.repository,
-        ref: String(pr.number),
-        url: pr.url,
-        title: pr.title,
-        state: pr.state,
-        updatedAt: pr.updatedAt ?? new Date(),
-      };
+      const link = pullRequestLink(pr);
       const body = pr.body ?? "";
       const closing = closingRefs(`${pr.title}\n${body}`);
       for (const ref of refs(`${pr.title}\n${pr.branch ?? ""}\n${body}`)) {
@@ -117,7 +115,19 @@ export class Linker {
         await this.#o.store.putDevLink(l);
         if (pr.state === "merged" && closing.includes(ref)) await this.#proposeDone(item, l);
       }
+      const { store } = this.#o;
+      for (const old of (await store.pullRequestLinks?.(link.repository, link.ref)) ?? []) {
+        await store.putDevLink({ ...link, itemId: old.itemId });
+      }
     });
+  }
+
+  /**
+   * Links a pull request with an item it doesn't name. Check first that
+   * whoever asks may see the item. It never proposes a change of the item.
+   */
+  linkPullRequest(itemId: string, pr: PullRequestEvent): Promise<void> {
+    return this.#serial(() => this.#o.store.putDevLink({ ...pullRequestLink(pr), itemId }));
   }
 
   /** Records a new branch. */
@@ -200,4 +210,16 @@ export class Linker {
       (this.#o.logger ?? console).warn("devlinks: proposal not made", { item: item.id, status: result.status });
     }
   }
+}
+
+function pullRequestLink(pr: PullRequestEvent): Omit<Link, "itemId"> {
+  return {
+    kind: "pull_request",
+    repository: pr.repository,
+    ref: String(pr.number),
+    url: pr.url,
+    title: pr.title,
+    state: pr.state,
+    updatedAt: pr.updatedAt ?? new Date(),
+  };
 }

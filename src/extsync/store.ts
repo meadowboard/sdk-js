@@ -3,7 +3,7 @@ import type { State } from "./tracker.js";
 /**
  * Where a link between an item and an issue stands.
  *
- * - `pending`: the issue was proposed as a new item and a person hasn't decided yet.
+ * - `pending`: the issue was proposed as a new item, or `requestLink` asked to link it with an existing one, and a person hasn't decided yet.
  * - `linked`: the item and the issue are kept in sync.
  * - `rejected`: a person rejected the proposed item. The issue is not proposed again.
  * - `unlinked`: the item was deleted or the app can no longer see it. The issue is left as it is.
@@ -31,7 +31,10 @@ export interface Link {
   state: LinkState;
   /** The last state both sides agreed on. */
   synced: State;
-  /** The issue's state as last proposed, so the same change isn't proposed twice. */
+  /**
+   * The issue's state as last proposed, so the same change isn't proposed
+   * twice. Undefined for a pending link that `requestLink` made.
+   */
   proposed?: State | undefined;
   /** The Syncer's open proposals for this link. */
   proposals: Proposal[];

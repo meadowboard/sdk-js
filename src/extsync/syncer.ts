@@ -2,6 +2,7 @@ import type { Client } from "../client.js";
 import { MeadowboardProblem, retryDelay, unwrap } from "../errors.js";
 import { EventFeed, type Event } from "../events/feed.js";
 import type { components } from "../gen/schema.js";
+import { checkMutation } from "../mutations/check.js";
 import { mutate } from "../mutations/mutate.js";
 import { propose } from "../mutations/propose.js";
 import type { MutationResult } from "../mutations/submit.js";
@@ -33,6 +34,48 @@ export interface Route {
   createIssues?: boolean;
   /** Propose a new item for every new open issue. */
   importIssues?: boolean;
+}
+
+/** Asks to link an item with an issue that already exists. */
+export interface LinkRequest {
+  /**
+   * Acts for whoever asks, for example the client of an app tool call. It
+   * decides whether they can see the item and whether the link applies or
+   * needs a review. It needs items:read and items:write.
+   */
+  client: Client;
+  itemId: string;
+  /** With `issueKey`, names the issue. */
+  container: string;
+  issueKey: string;
+}
+
+/** Where a requested link stands. */
+export interface LinkResult {
+  /** `linked`, or `pending` until a person approves the proposal. */
+  state: "linked" | "pending";
+  /** The proposal of a pending link. */
+  proposalId?: string;
+  issue: Issue;
+}
+
+/**
+ * Why {@link Syncer.requestLink} refused a link:
+ *
+ * - `item_not_found`: the caller or the app can't see the item.
+ * - `not_routed`: no route connects the item's project with the container.
+ * - `item_linked`: the item is already linked with another issue.
+ * - `issue_linked`: the issue is already linked with another item, or waits
+ *   for review as a new one.
+ */
+export type LinkRefusal = "item_not_found" | "not_routed" | "item_linked" | "issue_linked";
+
+/** Thrown when {@link Syncer.requestLink} refuses a link. */
+export class LinkRefusedError extends Error {
+  constructor(readonly code: LinkRefusal) {
+    super(`extsync: link refused: ${code}`);
+    this.name = "LinkRefusedError";
+  }
 }
 
 /** Receives failures the Syncer retries or skips. */
@@ -152,6 +195,25 @@ export class Syncer {
     return this.#locked(() => this.#linkItem(itemId, issueKey));
   }
 
+  /**
+   * Links an item with an existing issue for someone else. The request is a
+   * change of the item's `issueField`, made with the request's client, so it
+   * is reviewed like any other change of theirs: when it becomes a proposal,
+   * the link starts once {@link run} sees that a person approved it.
+   *
+   * It only links issues in a container that a route connects with the
+   * item's project. Unlike {@link linkItem} it leaves the issue as it is:
+   * what differs from the item is proposed as a change of the item. From then
+   * on the two are kept in sync, so later changes of the item are written to
+   * the issue.
+   *
+   * Throws a {@link LinkRefusedError}, an {@link IssueNotFoundError} for an
+   * issue that doesn't exist or isn't in the container, or a `MutationError`.
+   */
+  requestLink(request: LinkRequest): Promise<LinkResult> {
+    return this.#locked(() => this.#requestLink(request));
+  }
+
   /** Pushes one Meadowboard event to the tracker. {@link run} calls it for every event of the feed. */
   handleEvent(ev: Event): Promise<void> {
     return this.#locked(() => this.#handleEvent(ev));
@@ -223,9 +285,8 @@ export class Syncer {
         return this.#unlink(ev);
       case "proposal.approved":
       case "proposal.superseded":
-        return this.#proposalClosed(ev.subject.id, false);
       case "proposal.rejected":
-        return this.#proposalClosed(ev.subject.id, true);
+        return this.#proposalClosed(ev.subject.id, ev.type);
       case "status.created":
       case "status.updated":
       case "status.deleted":
@@ -237,6 +298,7 @@ export class Syncer {
     if (ev.subject.kind !== "item") return;
     const { store, tracker } = this.#o;
     const link = await store.linkByItem(ev.subject.id);
+    if (link && isRequested(link)) return; // starts when its proposal is approved
     if (!link) {
       if (ev.type !== "item.created" || ev.actor.id === this.#self || !ev.subject.project_id) return;
       const route = this.#routeForProject(ev.subject.project_id);
@@ -343,6 +405,88 @@ export class Syncer {
     await this.#setIssueFields(link);
   }
 
+  async #requestLink(req: LinkRequest): Promise<LinkResult> {
+    const { store, tracker, app, issueField } = this.#o;
+    if (!issueField) throw new TypeError("extsync: requestLink needs an issueField");
+    // The caller's view comes first, so nothing about an item they can't see
+    // is given away.
+    const seen = await readItem(req.client, req.itemId);
+    const item = seen && (await this.#item(req.itemId));
+    if (!item) throw new LinkRefusedError("item_not_found");
+    if (!this.#o.routes.some((r) => r.projectId === item.project_id && r.container === req.container)) {
+      throw new LinkRefusedError("not_routed");
+    }
+    const issue = await tracker.issue(req.issueKey);
+    // Trackers follow an issue that moved elsewhere.
+    if (issue.container !== req.container) throw new IssueNotFoundError(req.issueKey);
+
+    const other = await store.linkByIssue(issue.key);
+    if (other && other.itemId !== item.id && isLive(other)) throw new LinkRefusedError("issue_linked");
+    const existing = await store.linkByItem(item.id);
+    if (existing && isLive(existing)) {
+      if (existing.issueKey !== issue.key) throw new LinkRefusedError("item_linked");
+      const proposalId = isRequested(existing) ? existing.proposals[0]?.id : undefined;
+      return { state: existing.state, issue, ...(proposalId ? { proposalId } : {}) };
+    }
+
+    const result = checkMutation(
+      await mutate(req.client, "setCustomFieldValue", { item_id: item.id, app, key: issueField, value: issue.key }),
+    );
+    const link: Link = {
+      itemId: item.id,
+      projectId: item.project_id,
+      issueKey: issue.key,
+      issueUrl: issue.url,
+      state: "pending",
+      synced: { title: "", body: "", closed: false, notPlanned: false },
+      proposals: [],
+    };
+    if (result.status === "proposed") {
+      const proposalId = result.proposal_id;
+      if (!proposalId) throw new Error("extsync: request a link: the proposal has no id");
+      link.proposals.push({ id: proposalId, fields: [] });
+      await store.putLink(link);
+      return { state: "pending", proposalId, issue };
+    }
+    await this.#startLink(link, item, issue);
+    return { state: "linked", issue };
+  }
+
+  /** Starts a requested link when a person approved it, and drops it otherwise. */
+  async #requestClosed(link: Link, approved: boolean): Promise<void> {
+    const { tracker, app, issueField } = this.#o;
+    const drop = () => {
+      link.proposals = [];
+      return this.#markUnlinked(link);
+    };
+    if (!approved) return drop();
+    const item = await this.#item(link.itemId);
+    // The field may have been changed again since.
+    if (!item || !issueField || item.custom_fields?.[app]?.[issueField] !== link.issueKey) return drop();
+    let issue: Issue;
+    try {
+      issue = await tracker.issue(link.issueKey);
+    } catch (e) {
+      if (e instanceof IssueNotFoundError) return drop();
+      throw e;
+    }
+    link.proposals = [];
+    await this.#startLink(link, item, issue);
+  }
+
+  /**
+   * Starts syncing an item with an existing issue. Meadowboard's version is
+   * the agreed one, so the issue's differences are proposed.
+   */
+  async #startLink(link: Link, item: Item, issue: Issue): Promise<void> {
+    const local = await this.#itemState(item);
+    link.state = "linked";
+    link.projectId = item.project_id;
+    link.synced = { ...local };
+    await this.#proposeChanges(link, item, local, issue);
+    await this.#setIssueFields(link);
+  }
+
   async #issueChanged(key: string): Promise<void> {
     const { store, tracker } = this.#o;
     const link = await store.linkByIssue(key);
@@ -358,8 +502,12 @@ export class Syncer {
 
     const item = await this.#item(link.itemId);
     if (!item) return this.#markUnlinked(link);
-    const local = await this.#itemState(item);
+    return this.#proposeChanges(link, item, await this.#itemState(item), remote);
+  }
 
+  /** Proposes what changed in the issue since the last agreed state, and stores the link. */
+  async #proposeChanges(link: Link, item: Item, local: State, remote: Issue): Promise<void> {
+    const { store } = this.#o;
     const changed: Field[] = [];
     for (const f of fields) {
       const l = get(local, f);
@@ -440,14 +588,15 @@ export class Syncer {
     return proposalId;
   }
 
-  async #proposalClosed(proposalId: string, rejected: boolean): Promise<void> {
+  async #proposalClosed(proposalId: string, event: string): Promise<void> {
     const { store, tracker } = this.#o;
     const link = await store.linkByProposal(proposalId);
     if (!link) return;
+    if (isRequested(link)) return this.#requestClosed(link, event === "proposal.approved");
     const i = link.proposals.findIndex((p) => p.id === proposalId);
     const closedFields = link.proposals[i]!.fields;
     link.proposals.splice(i, 1);
-    if (!rejected) return store.putLink(link);
+    if (event !== "proposal.rejected") return store.putLink(link);
     if (link.state === "pending") {
       link.state = "rejected";
       link.proposed = undefined;
@@ -545,14 +694,8 @@ export class Syncer {
   }
 
   /** Reads an item, or undefined when it is gone or no longer visible. */
-  async #item(id: string): Promise<Item | undefined> {
-    try {
-      const res = unwrap(await this.#o.client.GET("/items/{itemId}", { params: { path: { itemId: id } } }));
-      return res.item;
-    } catch (e) {
-      if (e instanceof MeadowboardProblem && e.status === 404) return undefined;
-      throw e;
-    }
+  #item(id: string): Promise<Item | undefined> {
+    return readItem(this.#o.client, id);
   }
 
   /** An item as the tracker sees it. */
@@ -623,6 +766,29 @@ export class Syncer {
     this.#names.set(id, name);
     return name;
   }
+}
+
+async function readItem(client: Client, id: string): Promise<Item | undefined> {
+  try {
+    const res = unwrap(await client.GET("/items/{itemId}", { params: { path: { itemId: id } } }));
+    return res.item;
+  } catch (e) {
+    if (e instanceof MeadowboardProblem && e.status === 404) return undefined;
+    throw e;
+  }
+}
+
+/** Whether a link is in use or may still be. */
+function isLive(link: Link): link is Link & { state: "linked" | "pending" } {
+  return link.state === "linked" || link.state === "pending";
+}
+
+/**
+ * Whether a link waits for the approval of a requestLink. A pending link that
+ * proposes a new item has a proposed state.
+ */
+function isRequested(link: Link): boolean {
+  return link.state === "pending" && !link.proposed;
 }
 
 function isTransientProblem(e: unknown): boolean {
