@@ -10,6 +10,7 @@ export interface EventPayloads {
   "actor.created": Schemas["ActorCreatedPayload"];
   "actor.disabled": Schemas["ActorDisabledPayload"];
   "actor.enabled": Schemas["ActorEnabledPayload"];
+  "actor.erased": Schemas["ActorErasedPayload"];
   "agent.client_secret_created": Schemas["AgentClientSecretCreatedPayload"];
   "agent.paused": Schemas["AgentPausedPayload"];
   "agent.resumed": Schemas["AgentResumedPayload"];
@@ -34,6 +35,7 @@ export interface EventPayloads {
   "comment.created": Schemas["CommentCreatedPayload"];
   "comment.deleted": Schemas["CommentDeletedPayload"];
   "comment.edited": Schemas["CommentEditedPayload"];
+  "comment.erased": Schemas["CommentErasedPayload"];
   "comment.reaction_added": Schemas["CommentReactionPayload"];
   "comment.reaction_removed": Schemas["CommentReactionPayload"];
   "comment.resolved": Schemas["CommentResolvedPayload"];
@@ -67,6 +69,7 @@ export interface EventPayloads {
   "item.deleted": Schemas["ItemDeletedPayload"];
   "item.due_soon": Schemas["ItemDueSoonPayload"];
   "item.embargo_ended": Schemas["ItemEmbargoEndedPayload"];
+  "item.erased": Schemas["ItemErasedPayload"];
   "item.link_added": Schemas["ItemLinkAddedPayload"];
   "item.link_removed": Schemas["ItemLinkRemovedPayload"];
   "item.overdue": Schemas["ItemOverduePayload"];
@@ -94,6 +97,7 @@ export interface EventPayloads {
   "preferences.changed": Schemas["PreferencesChangedPayload"];
   "project.archived": Schemas["ProjectArchivedPayload"];
   "project.created": Schemas["ProjectCreatedPayload"];
+  "project.erasure_hold_changed": Schemas["ProjectErasureHoldChangedPayload"];
   "project.follow_changed": Schemas["ProjectFollowChangedPayload"];
   "project.member_added": Schemas["ProjectMemberAddedPayload"];
   "project.member_removed": Schemas["ProjectMemberRemovedPayload"];
@@ -139,6 +143,7 @@ export const eventTypes = [
   "actor.created",
   "actor.disabled",
   "actor.enabled",
+  "actor.erased",
   "agent.client_secret_created",
   "agent.paused",
   "agent.resumed",
@@ -163,6 +168,7 @@ export const eventTypes = [
   "comment.created",
   "comment.deleted",
   "comment.edited",
+  "comment.erased",
   "comment.reaction_added",
   "comment.reaction_removed",
   "comment.resolved",
@@ -196,6 +202,7 @@ export const eventTypes = [
   "item.deleted",
   "item.due_soon",
   "item.embargo_ended",
+  "item.erased",
   "item.link_added",
   "item.link_removed",
   "item.overdue",
@@ -223,6 +230,7 @@ export const eventTypes = [
   "preferences.changed",
   "project.archived",
   "project.created",
+  "project.erasure_hold_changed",
   "project.follow_changed",
   "project.member_added",
   "project.member_removed",

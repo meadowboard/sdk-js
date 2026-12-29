@@ -1573,6 +1573,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deleted-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List deleted items and comments
+         * @description Owners and admins only, with a session. Latest deletion first. What
+         *     was deleted together with its item is covered by the item and not
+         *     listed on its own. Erase the text of an entry with the eraseItem and
+         *     eraseComment mutations. See specs/erasure.md.
+         */
+        get: operations["listDeletedContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/erasure-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the projects whose content can't be erased
+         * @description Owners and admins only, with a session. Set and release holds with the setErasureHold mutation. See specs/erasure.md.
+         */
+        get: operations["listErasureHolds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/model-providers": {
         parameters: {
             query?: never;
@@ -1969,6 +2012,8 @@ export interface components {
             /** @enum {string} */
             kind: "human" | "agent" | "app";
             display_name: string;
+            /** @description Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead. */
+            erased?: boolean;
         };
         WebAuthnChallenge: {
             /**
@@ -2055,6 +2100,57 @@ export interface components {
              * @description Present only when the caller is an owner or admin.
              */
             email?: string;
+        };
+        /** @description A deleted item or comment that the event log remembers. See specs/erasure.md. */
+        DeletedContent: {
+            /** @enum {string} */
+            kind: "item" | "comment";
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The project it was in when it was deleted.
+             */
+            project_id: string;
+            /**
+             * Format: uuid
+             * @description The item of a comment. Null for an item.
+             */
+            item_id: string | null;
+            /** @description The reference of the item, or of the comment's item, such as MEAD-42. */
+            reference: string;
+            /** @description The item's last title. Null for a comment and once the text was erased. */
+            title: string | null;
+            /**
+             * Format: uuid
+             * @description The actor that created it.
+             */
+            author_id: string;
+            /** Format: date-time */
+            deleted_at: string;
+            /** Format: uuid */
+            deleted_by: string;
+            /**
+             * Format: date-time
+             * @description When its text was erased.
+             */
+            erased_at: string | null;
+            /** Format: uuid */
+            erased_by: string | null;
+            /** @description Whether an erasure hold keeps it from being erased. */
+            held: boolean;
+        };
+        /** @description A project whose content can't be erased for now. See specs/erasure.md. */
+        ErasureHold: {
+            /** Format: uuid */
+            project_id: string;
+            /**
+             * Format: uuid
+             * @description The owner who set the hold.
+             */
+            held_by: string;
+            /** Format: date-time */
+            held_at: string;
         };
         Invitation: {
             /** Format: uuid */
@@ -2385,7 +2481,7 @@ export interface components {
          * @description Every mutation the server accepts. See specs/mutations/<name>.md.
          * @enum {string}
          */
-        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addReaction" | "removeReaction" | "resolveComment" | "unresolveComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "postProjectUpdate" | "deleteProjectUpdate" | "createDocument" | "updateDocument" | "deleteDocument" | "logWork" | "deleteWorklog" | "startTimer" | "stopTimer" | "discardTimer" | "addProjectLink" | "removeProjectLink" | "createItemTemplate" | "updateItemTemplate" | "deleteItemTemplate" | "createInitiative" | "updateInitiative" | "deleteInitiative" | "addInitiativeProject" | "removeInitiativeProject" | "createProposal" | "approveProposal" | "rejectProposal" | "reopenProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "pauseAgent" | "resumeAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "followProject" | "unfollowProject" | "claimItem" | "releaseClaim" | "addCriterion" | "updateCriterion" | "removeCriterion" | "setItemRecurrence" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
+        MutationName: "createItem" | "updateItemFields" | "setStatus" | "assign" | "addLabel" | "removeLabel" | "setCustomFieldValue" | "linkItems" | "unlinkItems" | "moveItem" | "deleteItem" | "archiveItem" | "unarchiveItem" | "addComment" | "editComment" | "deleteComment" | "addReaction" | "removeReaction" | "resolveComment" | "unresolveComment" | "addAttachment" | "removeAttachment" | "setConfidential" | "grantItemAccess" | "revokeItemAccess" | "createProject" | "updateProject" | "archiveProject" | "unarchiveProject" | "addProjectMember" | "removeProjectMember" | "createStatus" | "updateStatus" | "deleteStatus" | "createLabel" | "updateLabel" | "deleteLabel" | "createCycle" | "updateCycle" | "deleteCycle" | "createTeam" | "updateTeam" | "deleteTeam" | "addTeamMember" | "removeTeamMember" | "createView" | "updateView" | "deleteView" | "createRelease" | "updateRelease" | "shipRelease" | "reopenRelease" | "deleteRelease" | "postProjectUpdate" | "deleteProjectUpdate" | "createDocument" | "updateDocument" | "deleteDocument" | "logWork" | "deleteWorklog" | "eraseItem" | "eraseComment" | "setErasureHold" | "erasePerson" | "startTimer" | "stopTimer" | "discardTimer" | "addProjectLink" | "removeProjectLink" | "createItemTemplate" | "updateItemTemplate" | "deleteItemTemplate" | "createInitiative" | "updateInitiative" | "deleteInitiative" | "addInitiativeProject" | "removeInitiativeProject" | "createProposal" | "approveProposal" | "rejectProposal" | "reopenProposal" | "createChangeSet" | "updateWorkspaceSettings" | "createField" | "updateField" | "reorderFields" | "archiveField" | "unarchiveField" | "createAutomation" | "updateAutomation" | "deleteAutomation" | "updateChangeSet" | "discardChangeSet" | "applyChangeSet" | "revertChangeSet" | "createAgent" | "updateAgent" | "disableAgent" | "enableAgent" | "pauseAgent" | "resumeAgent" | "inviteMember" | "revokeInvitation" | "changeMemberRole" | "removeMember" | "watchItem" | "unwatchItem" | "followProject" | "unfollowProject" | "claimItem" | "releaseClaim" | "addCriterion" | "updateCriterion" | "removeCriterion" | "setItemRecurrence" | "markNotificationsRead" | "markNotificationsUnread" | "archiveNotifications" | "unarchiveNotifications" | "snoozeNotifications" | "unsnoozeNotifications" | "setNotificationPreferences" | "setFavorites" | "setPreferences";
         /** @description Create an item in a project. See specs/mutations/createItem.md. */
         CreateItemArgs: {
             /**
@@ -3321,6 +3417,40 @@ export interface components {
              * @description The worklog.
              */
             worklog_id: string;
+        };
+        /** @description Erase the text of a deleted item from the event log. See specs/mutations/eraseItem.md. */
+        EraseItemArgs: {
+            /**
+             * Format: uuid
+             * @description The deleted item.
+             */
+            item_id: string;
+        };
+        /** @description Erase the text of a deleted comment from the event log. See specs/mutations/eraseComment.md. */
+        EraseCommentArgs: {
+            /**
+             * Format: uuid
+             * @description The deleted comment.
+             */
+            comment_id: string;
+        };
+        /** @description Forbid or allow erasing content of a project. See specs/mutations/setErasureHold.md. */
+        SetErasureHoldArgs: {
+            /**
+             * Format: uuid
+             * @description The project.
+             */
+            project_id: string;
+            /** @description Whether content of the project is kept from being erased. */
+            held: boolean;
+        };
+        /** @description Erase the personal data of someone who left the workspace. See specs/mutations/erasePerson.md. */
+        ErasePersonArgs: {
+            /**
+             * Format: uuid
+             * @description The person's human actor.
+             */
+            actor_id: string;
         };
         /** @description Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md. */
         StartTimerArgs: {
@@ -5065,6 +5195,58 @@ export interface components {
              */
             name: "deleteWorklog";
         };
+        EraseItemMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "eraseItem";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["EraseItemArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "eraseItem";
+        };
+        EraseCommentMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "eraseComment";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["EraseCommentArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "eraseComment";
+        };
+        SetErasureHoldMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "setErasureHold";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["SetErasureHoldArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "setErasureHold";
+        };
+        ErasePersonMutation: components["schemas"]["MutationEnvelope"] & {
+            /** @enum {string} */
+            name: "erasePerson";
+            /** @enum {integer} */
+            version: 1;
+            args: components["schemas"]["ErasePersonArgs"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "erasePerson";
+        };
         StartTimerMutation: components["schemas"]["MutationEnvelope"] & {
             /** @enum {string} */
             name: "startTimer";
@@ -6025,7 +6207,7 @@ export interface components {
             base?: components["schemas"]["MutationBase"];
         };
         /** @description One named mutation. The `name` selects the args schema. */
-        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddReactionMutation"] | components["schemas"]["RemoveReactionMutation"] | components["schemas"]["ResolveCommentMutation"] | components["schemas"]["UnresolveCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["PostProjectUpdateMutation"] | components["schemas"]["DeleteProjectUpdateMutation"] | components["schemas"]["CreateDocumentMutation"] | components["schemas"]["UpdateDocumentMutation"] | components["schemas"]["DeleteDocumentMutation"] | components["schemas"]["LogWorkMutation"] | components["schemas"]["DeleteWorklogMutation"] | components["schemas"]["StartTimerMutation"] | components["schemas"]["StopTimerMutation"] | components["schemas"]["DiscardTimerMutation"] | components["schemas"]["AddProjectLinkMutation"] | components["schemas"]["RemoveProjectLinkMutation"] | components["schemas"]["CreateItemTemplateMutation"] | components["schemas"]["UpdateItemTemplateMutation"] | components["schemas"]["DeleteItemTemplateMutation"] | components["schemas"]["CreateInitiativeMutation"] | components["schemas"]["UpdateInitiativeMutation"] | components["schemas"]["DeleteInitiativeMutation"] | components["schemas"]["AddInitiativeProjectMutation"] | components["schemas"]["RemoveInitiativeProjectMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["ReopenProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["PauseAgentMutation"] | components["schemas"]["ResumeAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["ClaimItemMutation"] | components["schemas"]["SetItemRecurrenceMutation"] | components["schemas"]["ReleaseClaimMutation"] | components["schemas"]["AddCriterionMutation"] | components["schemas"]["UpdateCriterionMutation"] | components["schemas"]["RemoveCriterionMutation"] | components["schemas"]["FollowProjectMutation"] | components["schemas"]["UnfollowProjectMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
+        Mutation: components["schemas"]["CreateItemMutation"] | components["schemas"]["UpdateItemFieldsMutation"] | components["schemas"]["SetStatusMutation"] | components["schemas"]["AssignMutation"] | components["schemas"]["AddLabelMutation"] | components["schemas"]["RemoveLabelMutation"] | components["schemas"]["SetCustomFieldValueMutation"] | components["schemas"]["LinkItemsMutation"] | components["schemas"]["UnlinkItemsMutation"] | components["schemas"]["MoveItemMutation"] | components["schemas"]["DeleteItemMutation"] | components["schemas"]["ArchiveItemMutation"] | components["schemas"]["UnarchiveItemMutation"] | components["schemas"]["AddCommentMutation"] | components["schemas"]["EditCommentMutation"] | components["schemas"]["DeleteCommentMutation"] | components["schemas"]["AddReactionMutation"] | components["schemas"]["RemoveReactionMutation"] | components["schemas"]["ResolveCommentMutation"] | components["schemas"]["UnresolveCommentMutation"] | components["schemas"]["AddAttachmentMutation"] | components["schemas"]["RemoveAttachmentMutation"] | components["schemas"]["SetConfidentialMutation"] | components["schemas"]["GrantItemAccessMutation"] | components["schemas"]["RevokeItemAccessMutation"] | components["schemas"]["CreateProjectMutation"] | components["schemas"]["UpdateProjectMutation"] | components["schemas"]["ArchiveProjectMutation"] | components["schemas"]["UnarchiveProjectMutation"] | components["schemas"]["AddProjectMemberMutation"] | components["schemas"]["RemoveProjectMemberMutation"] | components["schemas"]["CreateStatusMutation"] | components["schemas"]["UpdateStatusMutation"] | components["schemas"]["DeleteStatusMutation"] | components["schemas"]["CreateLabelMutation"] | components["schemas"]["UpdateLabelMutation"] | components["schemas"]["DeleteLabelMutation"] | components["schemas"]["CreateCycleMutation"] | components["schemas"]["UpdateCycleMutation"] | components["schemas"]["DeleteCycleMutation"] | components["schemas"]["CreateTeamMutation"] | components["schemas"]["UpdateTeamMutation"] | components["schemas"]["DeleteTeamMutation"] | components["schemas"]["AddTeamMemberMutation"] | components["schemas"]["RemoveTeamMemberMutation"] | components["schemas"]["CreateViewMutation"] | components["schemas"]["UpdateViewMutation"] | components["schemas"]["DeleteViewMutation"] | components["schemas"]["CreateReleaseMutation"] | components["schemas"]["UpdateReleaseMutation"] | components["schemas"]["ShipReleaseMutation"] | components["schemas"]["ReopenReleaseMutation"] | components["schemas"]["DeleteReleaseMutation"] | components["schemas"]["PostProjectUpdateMutation"] | components["schemas"]["DeleteProjectUpdateMutation"] | components["schemas"]["CreateDocumentMutation"] | components["schemas"]["UpdateDocumentMutation"] | components["schemas"]["DeleteDocumentMutation"] | components["schemas"]["LogWorkMutation"] | components["schemas"]["DeleteWorklogMutation"] | components["schemas"]["EraseItemMutation"] | components["schemas"]["EraseCommentMutation"] | components["schemas"]["SetErasureHoldMutation"] | components["schemas"]["ErasePersonMutation"] | components["schemas"]["StartTimerMutation"] | components["schemas"]["StopTimerMutation"] | components["schemas"]["DiscardTimerMutation"] | components["schemas"]["AddProjectLinkMutation"] | components["schemas"]["RemoveProjectLinkMutation"] | components["schemas"]["CreateItemTemplateMutation"] | components["schemas"]["UpdateItemTemplateMutation"] | components["schemas"]["DeleteItemTemplateMutation"] | components["schemas"]["CreateInitiativeMutation"] | components["schemas"]["UpdateInitiativeMutation"] | components["schemas"]["DeleteInitiativeMutation"] | components["schemas"]["AddInitiativeProjectMutation"] | components["schemas"]["RemoveInitiativeProjectMutation"] | components["schemas"]["CreateProposalMutation"] | components["schemas"]["ApproveProposalMutation"] | components["schemas"]["RejectProposalMutation"] | components["schemas"]["ReopenProposalMutation"] | components["schemas"]["CreateChangeSetMutation"] | components["schemas"]["UpdateWorkspaceSettingsMutation"] | components["schemas"]["CreateFieldMutation"] | components["schemas"]["UpdateFieldMutation"] | components["schemas"]["ReorderFieldsMutation"] | components["schemas"]["ArchiveFieldMutation"] | components["schemas"]["UnarchiveFieldMutation"] | components["schemas"]["CreateAutomationMutation"] | components["schemas"]["UpdateAutomationMutation"] | components["schemas"]["DeleteAutomationMutation"] | components["schemas"]["UpdateChangeSetMutation"] | components["schemas"]["DiscardChangeSetMutation"] | components["schemas"]["ApplyChangeSetMutation"] | components["schemas"]["RevertChangeSetMutation"] | components["schemas"]["CreateAgentMutation"] | components["schemas"]["UpdateAgentMutation"] | components["schemas"]["DisableAgentMutation"] | components["schemas"]["EnableAgentMutation"] | components["schemas"]["PauseAgentMutation"] | components["schemas"]["ResumeAgentMutation"] | components["schemas"]["InviteMemberMutation"] | components["schemas"]["RevokeInvitationMutation"] | components["schemas"]["ChangeMemberRoleMutation"] | components["schemas"]["RemoveMemberMutation"] | components["schemas"]["WatchItemMutation"] | components["schemas"]["UnwatchItemMutation"] | components["schemas"]["ClaimItemMutation"] | components["schemas"]["SetItemRecurrenceMutation"] | components["schemas"]["ReleaseClaimMutation"] | components["schemas"]["AddCriterionMutation"] | components["schemas"]["UpdateCriterionMutation"] | components["schemas"]["RemoveCriterionMutation"] | components["schemas"]["FollowProjectMutation"] | components["schemas"]["UnfollowProjectMutation"] | components["schemas"]["MarkNotificationsReadMutation"] | components["schemas"]["MarkNotificationsUnreadMutation"] | components["schemas"]["ArchiveNotificationsMutation"] | components["schemas"]["UnarchiveNotificationsMutation"] | components["schemas"]["SnoozeNotificationsMutation"] | components["schemas"]["UnsnoozeNotificationsMutation"] | components["schemas"]["SetNotificationPreferencesMutation"] | components["schemas"]["SetFavoritesMutation"] | components["schemas"]["SetPreferencesMutation"];
         MutationResult: {
             /** @enum {string} */
             status: "applied" | "proposed" | "conflict" | "rejected";
@@ -6861,7 +7043,7 @@ export interface components {
          * @description Every stored event type. Consumers ignore types they do not know.
          * @enum {string}
          */
-        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "project_update.posted" | "project_update.deleted" | "document.created" | "document.updated" | "document.deleted" | "project_link.added" | "project_link.removed" | "item_template.created" | "item_template.updated" | "item_template.deleted" | "initiative.created" | "initiative.updated" | "initiative.deleted" | "initiative.project_added" | "initiative.project_removed" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "comment.reaction_added" | "comment.reaction_removed" | "comment.resolved" | "comment.unresolved" | "attachment.added" | "attachment.removed" | "worklog.logged" | "worklog.deleted" | "timer.started" | "timer.stopped" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.reopened" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.paused" | "agent.resumed" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "project.follow_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended" | "item.due_soon" | "item.overdue";
+        EventType: "project.created" | "project.updated" | "project.archived" | "project.unarchived" | "project.member_added" | "project.member_removed" | "status.created" | "status.updated" | "status.deleted" | "label.created" | "label.updated" | "label.deleted" | "cycle.created" | "cycle.updated" | "cycle.deleted" | "release.created" | "release.updated" | "release.deleted" | "project_update.posted" | "project_update.deleted" | "document.created" | "document.updated" | "document.deleted" | "project_link.added" | "project_link.removed" | "item_template.created" | "item_template.updated" | "item_template.deleted" | "initiative.created" | "initiative.updated" | "initiative.deleted" | "initiative.project_added" | "initiative.project_removed" | "team.created" | "team.updated" | "team.deleted" | "team.member_added" | "team.member_removed" | "view.created" | "view.updated" | "view.deleted" | "item.created" | "item.updated" | "item.deleted" | "item.confidentiality_changed" | "item.access_granted" | "item.access_revoked" | "item.link_added" | "item.link_removed" | "comment.created" | "comment.edited" | "comment.deleted" | "comment.reaction_added" | "comment.reaction_removed" | "comment.resolved" | "comment.unresolved" | "attachment.added" | "attachment.removed" | "worklog.logged" | "worklog.deleted" | "item.erased" | "comment.erased" | "project.erasure_hold_changed" | "actor.erased" | "timer.started" | "timer.stopped" | "proposal.created" | "proposal.approved" | "proposal.rejected" | "proposal.reopened" | "proposal.conflict" | "proposal.superseded" | "actor.created" | "actor.disabled" | "actor.enabled" | "agent.updated" | "agent.paused" | "agent.resumed" | "agent.client_secret_created" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.revoked" | "invitation.accepted" | "token.issued" | "token.revoked" | "app.installed" | "app.updated" | "app.scopes_changed" | "app.uninstalled" | "app.webhook_secret_rotated" | "app.webhook_disabled" | "app.webhook_enabled" | "export.created" | "export.ready" | "settings.updated" | "field.created" | "field.updated" | "field.archived" | "field.unarchived" | "automation.created" | "automation.updated" | "automation.deleted" | "automation.failed" | "change_set.created" | "change_set.updated" | "change_set.discarded" | "change_set.applied" | "import.completed" | "model_provider.updated" | "model_provider.removed" | "item.watch_changed" | "project.follow_changed" | "notification.created" | "notification.read" | "notification.unread" | "notification.archived" | "notification.unarchived" | "notification.snoozed" | "notification.unsnoozed" | "notification.preferences_changed" | "favorites.changed" | "preferences.changed" | "access.revoked" | "access.granted" | "item.embargo_ended" | "item.due_soon" | "item.overdue";
         /** @description Payload of `project.created`. The project with its default statuses. */
         ProjectCreatedPayload: {
             project: components["schemas"]["Project"];
@@ -7553,6 +7735,22 @@ export interface components {
             /** Format: uuid */
             item_id: string;
         };
+        /** @description Payload of `item.erased`. The text of a deleted item was erased from the event log (specs/erasure.md). Carries no content. */
+        ItemErasedPayload: Record<string, never>;
+        /** @description Payload of `comment.erased`. The text of a deleted comment was erased from the event log (specs/erasure.md). */
+        CommentErasedPayload: {
+            /** Format: uuid */
+            item_id: string;
+        };
+        /** @description Payload of `actor.erased`. The person's data was erased (specs/erasure.md). Holds none of it. */
+        ActorErasedPayload: {
+            actor: components["schemas"]["Actor"];
+        };
+        /** @description Payload of `project.erasure_hold_changed`. */
+        ProjectErasureHoldChangedPayload: {
+            /** @description Whether content of the project is kept from being erased (specs/erasure.md). */
+            held: boolean;
+        };
         /** @description Payload of `proposal.created`. */
         ProposalCreatedPayload: {
             proposal: components["schemas"]["Proposal"];
@@ -7666,7 +7864,7 @@ export interface components {
         MemberRemovedPayload: Record<string, never>;
         /** @description Payload of `invitation.created`. Visible to owners and admins only, because it contains an email address. */
         InvitationCreatedPayload: {
-            /** Format: email */
+            /** @description The address the invitation was sent to. Empty once the person's data was erased (specs/erasure.md). */
             email: string;
             /** @enum {string} */
             role: "owner" | "admin" | "member" | "guest";
@@ -8025,6 +8223,11 @@ export interface components {
              * @description Present when an automation's run caused the event (specs/automations.md).
              */
             automation_id?: string;
+            /**
+             * Format: date-time
+             * @description Present when the event's text was erased, with the time it was (specs/erasure.md). Text fields in the payload are then empty strings or null; everything else is as it was.
+             */
+            erased_at?: string;
             /** @description Present and true on an event from an imported document, which item timelines show as history after the item's own events. Its seq, workspace_id and mutation are those of the workspace it came from; it is never in the event feed (specs/export.md). */
             imported?: boolean;
             /** @description The <Type>Payload schema for this type. */
@@ -11230,6 +11433,64 @@ export interface operations {
                     "application/json": {
                         invitations: components["schemas"]["Invitation"][];
                         next_cursor: string | null;
+                    };
+                };
+            };
+            403: components["responses"]["Problem"];
+        };
+    };
+    listDeletedContent: {
+        parameters: {
+            query?: {
+                /** @description Only content that was in this project when it was deleted. */
+                project_id?: string;
+                /** @description Only content this actor created. */
+                author_id?: string;
+                /** @description Only content whose text was erased (true) or wasn't (false). */
+                erased?: boolean;
+                /** @description Opaque cursor from a previous next_cursor */
+                cursor?: components["parameters"]["cursor"];
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted_content: components["schemas"]["DeletedContent"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listErasureHolds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The holds (oldest first) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        holds: components["schemas"]["ErasureHold"][];
                     };
                 };
             };
