@@ -6,6 +6,7 @@ import { createClient } from "../src/index.js";
 import { run as agentAuth } from "../examples/agent-auth.js";
 import { run as appLogin } from "../examples/app-login.js";
 import { run as autoLabel } from "../examples/auto-label.js";
+import { endedAndNext, run as carryOver } from "../examples/carry-over.js";
 import { run as findDuplicates } from "../examples/find-duplicates.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
@@ -87,6 +88,68 @@ describe("examples", () => {
       filter: { all: [{ field: "project" }, { field: "status_category" }, { field: "status_changed_at", op: "before", value: "2026-12-15T12:00:00.000Z" }] },
       order_by: { field: "status_changed_at", direction: "asc" },
     });
+  });
+
+  it("carry-over lists an ended cycle's open items and moves them with their base versions", async () => {
+    const cycle = (n: number, starts_on: string, ends_on: string) => ({
+      id: `0193c9e2-0000-7000-8000-0000000000c${n}`,
+      project_id: "0193c9e2-0000-7000-8000-000000000002",
+      name: `Sprint ${n}`,
+      starts_on,
+      ends_on,
+      version: 1,
+    });
+    const cycles = [cycle(3, "2026-12-28", "2027-01-10"), cycle(1, "2026-11-30", "2026-12-13"), cycle(2, "2026-12-14", "2026-12-27")];
+    const queries: any[] = [];
+    const mutations: any[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const path = new URL(req.url).pathname;
+        if (path === "/v1/projects/0193c9e2-0000-7000-8000-000000000002")
+          return json({ id: "0193c9e2-0000-7000-8000-000000000002", key: "APP", name: "Mobile app", cycles, labels: [], statuses: [] });
+        if (path === "/v1/items/query") {
+          queries.push(await req.json());
+          return json({ items: [{ ...item(7, "Offline search"), version: 4 }, { ...item(9, "Dark mode icons"), version: 2 }], next_cursor: null });
+        }
+        mutations.push(await req.json());
+        return json({ status: mutations.length === 2 ? "conflict" : "applied" });
+      },
+    });
+    const now = Date.parse("2026-12-29T09:00:00Z");
+    const lines: string[] = [];
+    await carryOver(mb, "0193c9e2-0000-7000-8000-000000000002", false, (l) => lines.push(l), now);
+    expect(lines).toEqual([
+      "Sprint 2 left 2 open; run with --apply to move them to Sprint 3:",
+      "#7\tOffline search",
+      "#9\tDark mode icons",
+    ]);
+    expect(mutations).toEqual([]);
+    expect(queries[0]).toMatchObject({
+      filter: {
+        all: [
+          { field: "cycle", op: "in", value: [cycles[2]!.id] },
+          { field: "status_category", op: "not_in", value: ["done", "cancelled"] },
+        ],
+      },
+      order_by: { field: "priority", direction: "asc" },
+    });
+
+    lines.length = 0;
+    await carryOver(mb, "0193c9e2-0000-7000-8000-000000000002", true, (l) => lines.push(l), now);
+    expect(lines).toEqual([
+      "Moving 2 open items from Sprint 2 to Sprint 3:",
+      "#7\tapplied\tOffline search",
+      "#9\tconflict\tDark mode icons",
+    ]);
+    expect(mutations[0]).toMatchObject({
+      name: "updateItemFields",
+      args: { item_id: item(7, "").id, fields: { cycle_id: cycles[0]!.id } },
+      base: { item_version: 4 },
+    });
+
+    expect(endedAndNext(cycles, "2026-12-01")).toEqual({ ended: undefined, next: undefined });
+    expect(endedAndNext(cycles, "2027-02-01")).toEqual({ ended: cycles[0], next: undefined });
   });
 
   it("follow-events resumes from and saves the cursor", async () => {
