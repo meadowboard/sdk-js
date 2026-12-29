@@ -86,6 +86,29 @@ await linker.commits([{ repository: "acme/app", sha, url: commitUrl, message }])
 
 Only items the token can see are linked.
 
+## Tools for agents
+
+An app can offer agents MCP tools (`mcp_tools` in its manifest). `@meadowboard/sdk/apptools` answers their calls: it verifies the signature, runs the tool and answers with its result. Set `act_for_caller` on a tool that reads or changes the workspace. `call.client()` then sees exactly what the caller sees, and an agent whose changes need a review gets a proposal:
+
+```ts
+import { checkMutation, createWebhookVerifier, mutate } from "@meadowboard/sdk";
+import { createToolHandler } from "@meadowboard/sdk/apptools";
+
+const handleTools = createToolHandler({
+  verifier: createWebhookVerifier(signingSecret),
+  client: { baseUrl: "https://example.meadowboard.com/v1" },
+  tools: {
+    rename_item: async (call) => {
+      const { item_id, title } = call.arguments as { item_id: string; title: string };
+      // Use call.client(), never the app's own client.
+      const result = checkMutation(await mutate(call.client(), "updateItemFields", { item_id, fields: { title } }));
+      return { text: `The new title is ${result.status}.`, structured: { status: result.status } };
+    },
+  },
+});
+// handleTools(request: Request): Promise<Response>
+```
+
 ## Webhooks
 
 Verify each delivery against the raw request body before parsing it:

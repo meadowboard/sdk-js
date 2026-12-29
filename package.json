@@ -20,6 +20,10 @@
     "./devlinks": {
       "types": "./dist/devlinks/index.d.ts",
       "import": "./dist/devlinks/index.js"
+    },
+    "./apptools": {
+      "types": "./dist/apptools/index.d.ts",
+      "import": "./dist/apptools/index.js"
     }
   },
   "files": [

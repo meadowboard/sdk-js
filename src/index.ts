@@ -26,6 +26,7 @@ export type {
 } from "./oauth/index.js";
 export { submitMutation } from "./mutations/submit.js";
 export type { MutationRequest, MutationResult, SubmitOptions } from "./mutations/submit.js";
+export { checkMutation, MutationError } from "./mutations/check.js";
 export { uuidv7 } from "./mutations/uuidv7.js";
 export {
   createWebhookVerifier,
