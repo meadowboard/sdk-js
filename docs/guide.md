@@ -66,6 +66,8 @@ void syncer.issueChanged("acme/app#12");
 
 Meadowboard's changes are pushed to the issue. The tracker's changes come back as proposals for a person to review, and new open issues as proposed items when the route sets `importIssues`. Comments are copied both ways. Statuses map through their category: done and cancelled items are closed issues.
 
+To let someone link an item with an issue that already exists, for example from an app's tool, call `requestLink` with a client that acts for them. The link starts at once, or when a person approves it if their changes need a review. The issue isn't written when the link starts: what differs is proposed as a change of the item.
+
 ## Linking pull requests, branches and commits
 
 `@meadowboard/sdk/devlinks` links pull requests, branches and commits on a code forge, such as GitHub or Forgejo, to the items they name, as `MDW-12` does in `feature/mdw-12-login`. Report what the forge tells you; when a merged pull request says it closes an item ("Fixes MDW-12"), the `Linker` proposes moving the item to done, with the pull request as evidence:
@@ -84,7 +86,7 @@ await linker.branchCreated("acme/app", "feature/mdw-12-login", branchUrl);
 await linker.commits([{ repository: "acme/app", sha, url: commitUrl, message }]);
 ```
 
-Only items the token can see are linked.
+Only items the token can see are linked. `linkPullRequest` links a pull request with an item it doesn't name. If the store also implements `pullRequestLinks`, later events of that pull request update the link.
 
 ## Tools for agents
 

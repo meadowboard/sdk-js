@@ -7,6 +7,8 @@ import {
   TemporaryError,
   type Comment,
   type Issue,
+  type Link,
+  type LinkRequest,
   type Messages,
   type Route,
   type State,
@@ -491,5 +493,128 @@ describe("Syncer", () => {
 
     expect(issue1().title).toBe("From the feed");
     expect(afters[0]).toBe(41);
+  });
+});
+
+describe("requestLink", () => {
+  const proposalId = "0193c9e2-0000-7000-8000-0000000000e1";
+  const other = "0193c9e2-0000-7000-8000-0000000000d2";
+  const applied = { status: "applied", seq: 1 };
+  const waits = { status: "proposed", proposal_id: proposalId };
+  let callerSees: boolean;
+  let asked: Mutation[];
+  let request: LinkRequest;
+
+  function start(answer: unknown) {
+    setup({ importIssues: true });
+    srv.setItem({ id: itemId, title: "Crash", body_md: "Steps", version: 3 });
+    tracker.issues.set("org/repo#1", {
+      key: "org/repo#1",
+      container: "org/repo",
+      url: "https://tracker.example/org/repo#1",
+      ...state({ title: "It crashes", body: "Steps" }),
+      updatedAt: at(0),
+    });
+    callerSees = true;
+    asked = [];
+    const fetch = async (req: Request) => {
+      if (req.method === "POST") {
+        asked.push((await req.json()) as Mutation);
+        return json(answer);
+      }
+      if (!callerSees) return json({ status: 404, reason_key: "item.not_found" }, 404, "application/problem+json");
+      return json({ item: { id: itemId, project_id: projectId }, attachments: [], links: [] });
+    };
+    const client = createClient({ baseUrl: "https://mb.test/v1", fetch });
+    request = { client, itemId, container: "org/repo", issueKey: "org/repo#1" };
+  }
+
+  const setField = (value?: string) =>
+    srv.setItem({
+      id: itemId,
+      title: "Crash",
+      body_md: "Steps",
+      version: 4,
+      custom_fields: value ? { "com.example.tracker": { issue: value } } : {},
+    });
+
+  async function expectStarted() {
+    expect(await store.linkByItem(itemId)).toMatchObject({ state: "linked", issueKey: "org/repo#1" });
+    expect(tracker.updates).toBe(0);
+    const [first, ...rest] = srv.take();
+    expect(proposed(first)).toMatchObject({ name: "updateItemFields", args: { fields: { title: "It crashes" } } });
+    expect(rest.map((m) => m.name)).toEqual(["setCustomFieldValue", "setCustomFieldValue"]);
+  }
+
+  it("starts an applied link without writing to the issue", async () => {
+    start(applied);
+    expect(await syncer.requestLink(request)).toMatchObject({ state: "linked", issue: { key: "org/repo#1" } });
+    expect(asked).toMatchObject([
+      { name: "setCustomFieldValue", args: { item_id: itemId, app: "com.example.tracker", key: "issue", value: "org/repo#1" } },
+    ]);
+    await expectStarted();
+    expect((await syncer.requestLink(request)).state).toBe("linked");
+    expect(asked).toHaveLength(1);
+  });
+
+  it("starts a proposed link only when it is approved", async () => {
+    start(waits);
+    for (let i = 0; i < 2; i++) expect(await syncer.requestLink(request)).toMatchObject({ state: "pending", proposalId });
+    expect(asked).toHaveLength(1);
+
+    await event("item.updated", human, itemSubject(itemId), at(0));
+    await syncer.issueChanged("org/repo#1");
+    expect((await store.linkByItem(itemId))?.state).toBe("pending");
+    expect(srv.take()).toEqual([]);
+
+    setField("org/repo#1");
+    // A tracker that is down doesn't lose the approval.
+    tracker.fail = new TemporaryError("down");
+    await expect(event("proposal.approved", human, proposalSubject(proposalId), at(0))).rejects.toThrow(TemporaryError);
+    await event("proposal.approved", human, proposalSubject(proposalId), at(0));
+    await expectStarted();
+  });
+
+  it.each([
+    ["rejected", "proposal.rejected", undefined],
+    ["superseded", "proposal.superseded", undefined],
+    ["approved but changed again", "proposal.approved", "org/repo#2"],
+    ["approved but cleared", "proposal.approved", undefined],
+  ])("never starts a link that was %s", async (_, type, value) => {
+    start(waits);
+    await syncer.requestLink(request);
+    setField(value);
+    await event(type, human, proposalSubject(proposalId), at(0));
+    await event("item.updated", human, itemSubject(itemId), at(0));
+    expect(await store.linkByItem(itemId)).toMatchObject({ state: "unlinked", proposals: [] });
+    expect(srv.take()).toEqual([]);
+    expect(tracker.updates).toBe(0);
+    await syncer.requestLink(request);
+    expect(asked).toHaveLength(2);
+  });
+
+  const link = (l: Partial<Link>) =>
+    store.putLink({ itemId, projectId, issueKey: "org/repo#1", issueUrl: "", state: "linked", synced: state({}), proposals: [], ...l });
+
+  it.each<[string, () => unknown, object]>([
+    ["an item the caller can't see", () => (callerSees = false), { code: "item_not_found" }],
+    ["an item the app can't see", () => srv.items.delete(itemId), { code: "item_not_found" }],
+    ["a container without a route", () => (request.container = "org/secret"), { code: "not_routed" }],
+    ["an issue that moved", () => (issue1().container = "org/secret"), { name: "IssueNotFoundError" }],
+    ["an unknown issue", () => (request.issueKey = "org/repo#9"), { name: "IssueNotFoundError" }],
+    ["an issue of another item", () => link({ itemId: other }), { code: "issue_linked" }],
+    ["an issue proposed as a new item", () => link({ itemId: other, state: "pending", proposed: state({}) }), { code: "issue_linked" }],
+    ["an item with another issue", () => link({ issueKey: "org/repo#2" }), { code: "item_linked" }],
+  ])("refuses %s", async (_, change, want) => {
+    start(applied);
+    await change();
+    await expect(syncer.requestLink(request)).rejects.toMatchObject(want);
+    expect([...asked, ...srv.take()]).toEqual([]);
+  });
+
+  it("passes on why the caller's change was rejected", async () => {
+    start({ status: "rejected", reason_key: "agent.paused" });
+    await expect(syncer.requestLink(request)).rejects.toMatchObject({ name: "MutationError", reasonKey: "agent.paused" });
+    expect(await store.linkByItem(itemId)).toBeUndefined();
   });
 });
