@@ -12,6 +12,7 @@ import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
 import { run as releaseNotes } from "../examples/release-notes.js";
 import { run as stuckWork } from "../examples/stuck-work.js";
+import { run as timesheet } from "../examples/timesheet.js";
 import { welcomeApp } from "../examples/welcome-app.js";
 import { createWebhookVerifier } from "../src/index.js";
 
@@ -151,6 +152,50 @@ describe("examples", () => {
 
     expect(endedAndNext(cycles, "2026-12-01")).toEqual({ ended: undefined, next: undefined });
     expect(endedAndNext(cycles, "2027-02-01")).toEqual({ ended: cycles[0], next: undefined });
+  });
+
+  it("timesheet writes every worklog of a period as CSV", async () => {
+    const entry = (n: number, ref: string, title: string, minutes: number, spentOn: string, note: string, spentBy?: string) => ({
+      project_id: "0193c9e2-0000-7000-8000-000000000002",
+      item_ref: ref,
+      item_title: title,
+      worklog: {
+        id: `0193c9e2-0000-7000-8000-0000000000b${n}`,
+        item_id: `0193c9e2-0000-7000-8000-00000000001${n}`,
+        actor_id: `0193c9e2-0000-7000-8000-0000000000c${n}`,
+        on_behalf_of_actor_id: null,
+        ...(spentBy ? { spent_by_actor_id: spentBy } : {}),
+        minutes,
+        spent_on: spentOn,
+        note,
+        created_at: `${spentOn}T16:00:00Z`,
+      },
+    });
+    const urls: URL[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        const url = new URL(req.url);
+        urls.push(url);
+        return url.searchParams.get("cursor") === "c2"
+          ? json({ entries: [entry(2, "APP-9", 'Dark mode, "icons"', 30, "2026-12-01", "")], next_cursor: null })
+          : json({
+              entries: [entry(1, "APP-7", "Offline search", 90, "2026-12-03", "Index, part 1", "0193c9e2-0000-7000-8000-0000000000d1")],
+              next_cursor: "c2",
+            });
+      },
+    });
+    const lines: string[] = [];
+    await timesheet(mb, "2026-12-01", "2026-12-07", "0193c9e2-0000-7000-8000-000000000002", (l) => lines.push(l));
+    expect(urls.map((u) => u.pathname)).toEqual(["/v1/timesheet/entries", "/v1/timesheet/entries"]);
+    expect(urls[0]!.searchParams.get("from")).toBe("2026-12-01");
+    expect(urls[0]!.searchParams.get("to")).toBe("2026-12-07");
+    expect(urls[0]!.searchParams.get("project_id")).toBe("0193c9e2-0000-7000-8000-000000000002");
+    expect(lines).toEqual([
+      "day,spent_by,item,title,minutes,note",
+      '2026-12-03,0193c9e2-0000-7000-8000-0000000000d1,APP-7,Offline search,90,"Index, part 1"',
+      '2026-12-01,0193c9e2-0000-7000-8000-0000000000c2,APP-9,"Dark mode, ""icons""",30,',
+    ]);
   });
 
   it("release-notes prints a release's finished items and saves them as its description", async () => {
