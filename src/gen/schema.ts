@@ -2241,7 +2241,7 @@ export interface components {
              * @description Include archived items and the items of archived projects.
              * @default false
              */
-            include_archived: boolean;
+            include_archived?: boolean;
         };
         /** @description A query for POST /v1/insights/series. See specs/insights.md. */
         InsightQuery: {
@@ -2252,7 +2252,7 @@ export interface components {
              * @description Include items of archived projects.
              * @default false
              */
-            include_archived: boolean;
+            include_archived?: boolean;
             /**
              * Format: date
              * @description The first day charted.
@@ -2267,12 +2267,12 @@ export interface components {
              * @default day
              * @enum {string}
              */
-            interval: "day" | "week";
+            interval?: "day" | "week";
             /**
              * @description IANA time zone name that decides where days begin.
              * @default UTC
              */
-            time_zone: string;
+            time_zone?: string;
             /**
              * Format: date
              * @description The caller's current date, for relative dates in the filter. Default: today in time_zone.
@@ -2283,7 +2283,7 @@ export interface components {
              * @default count
              * @enum {string}
              */
-            measure: "count" | "estimate";
+            measure?: "count" | "estimate";
         };
         /** @description A chart series (specs/insights.md). */
         InsightSeries: {
@@ -2321,7 +2321,7 @@ export interface components {
              * @default asc
              * @enum {string}
              */
-            direction: "asc" | "desc";
+            direction?: "asc" | "desc";
         };
         /**
          * @description An item filter: a group (all, any, not) or a condition. The fields,
@@ -2507,7 +2507,7 @@ export interface components {
              * @description 0 none, 1 urgent, 2 high, 3 medium, 4 low.
              * @default 0
              */
-            priority: number;
+            priority?: number;
             /**
              * Format: uuid
              * @description Initial assignee. Default: none.
@@ -2543,7 +2543,7 @@ export interface components {
             /** @description Labels of the same project. */
             label_ids?: string[];
             /** @default false */
-            confidential: boolean;
+            confidential?: boolean;
             /**
              * Format: date-time
              * @description Hide the item from actors without explicit access until this time.
@@ -2614,7 +2614,7 @@ export interface components {
              * @description Every how many days, weeks, months or years.
              * @default 1
              */
-            interval: number;
+            interval?: number;
         };
         /** @description Make an item repeat, change how, or stop it. See specs/mutations/setItemRecurrence.md. */
         SetItemRecurrenceArgs: {
@@ -2929,7 +2929,7 @@ export interface components {
              * @default workspace
              * @enum {string}
              */
-            visibility: "workspace" | "private" | "public";
+            visibility?: "workspace" | "private" | "public";
             /** @description One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected. */
             icon?: string | null;
             /**
@@ -3146,13 +3146,13 @@ export interface components {
              * @description What the label means, in one or two sentences, so people and agents pick the right label. Plain text.
              * @default
              */
-            description: string;
+            description?: string;
             /**
              * Format: uuid
              * @description The label group to put the label in, a top-level label of the same project that no item carries. Null or left out for a top-level label.
              * @default null
              */
-            parent_label_id: string | null;
+            parent_label_id?: string | null;
         };
         /** @description Rename, recolour, describe or regroup a label. See specs/mutations/updateLabel.md. */
         UpdateLabelArgs: {
@@ -3352,7 +3352,7 @@ export interface components {
              * @description CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
              * @default
              */
-            body_md: string;
+            body_md?: string;
         };
         /** @description Change a document's title or body. See specs/mutations/updateDocument.md. */
         UpdateDocumentArgs: {
@@ -3402,13 +3402,13 @@ export interface components {
              * @description Plain text on what the time went into.
              * @default
              */
-            note: string;
+            note?: string;
             /**
              * @description Whose time it is. actor is time the caller spent itself. principal is time the person the caller acts for spent, for an agent or app logging it at their request. The same for a person logging their own time.
              * @default actor
              * @enum {string}
              */
-            spent_by: "actor" | "principal";
+            spent_by?: "actor" | "principal";
         };
         /** @description Delete a worklog. See specs/mutations/deleteWorklog.md. */
         DeleteWorklogArgs: {
@@ -3481,7 +3481,7 @@ export interface components {
              * @description Plain text on what the time went into.
              * @default
              */
-            note: string;
+            note?: string;
         };
         /** @description Stop a person's timer without logging any time. See specs/mutations/discardTimer.md. */
         DiscardTimerArgs: {
@@ -3536,17 +3536,17 @@ export interface components {
              * @description The title new items start with. Plain text, trimmed.
              * @default
              */
-            title: string;
+            title?: string;
             /**
              * @description The description new items start with. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
              * @default
              */
-            body_md: string;
+            body_md?: string;
             /**
              * @description 0 none, 1 urgent, 2 high, 3 medium, 4 low.
              * @default 0
              */
-            priority: number;
+            priority?: number;
             /** @description Estimate in the project's own units. Default: none. */
             estimate?: number | null;
             /**
@@ -3611,7 +3611,7 @@ export interface components {
              * @description What the initiative is for. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
              * @default
              */
-            description_md: string;
+            description_md?: string;
             status?: components["schemas"]["InitiativeStatus"];
             /**
              * Format: uuid
@@ -4126,7 +4126,7 @@ export interface components {
              * @default propose
              * @enum {string}
              */
-            autonomy_level: "propose" | "auto_low_risk" | "auto";
+            autonomy_level?: "propose" | "auto_low_risk" | "auto";
             /** @description The most the agent's tokens may carry. */
             granted_scopes: components["schemas"]["OAuthScope"][];
             /** @description Free text, e.g. the model the agent runs on. Informational. */
@@ -4266,7 +4266,7 @@ export interface components {
              * @description How long the claim holds unless it is renewed, in minutes.
              * @default 30
              */
-            lease_minutes: number;
+            lease_minutes?: number;
         };
         /** @description Release a claim on an item. See specs/mutations/releaseClaim.md. */
         ReleaseClaimArgs: {
@@ -8456,7 +8456,7 @@ export interface components {
                  * @description Calls carry an access_token with which the app acts for the caller, with the caller's visibility and autonomy level, until the call ends. See specs/app-manifest.md (Acting for the caller).
                  * @default false
                  */
-                act_for_caller: boolean;
+                act_for_caller?: boolean;
             }[];
             ui?: {
                 item_side_panel?: components["schemas"]["AppUiSlot"];
@@ -8497,12 +8497,12 @@ export interface components {
              * @default medium
              * @enum {string}
              */
-            size: "small" | "medium" | "large";
+            size?: "small" | "medium" | "large";
             /**
              * @description Iframe only. Adds allow-same-origin to the sandbox; shown to the admin at install as an extra permission.
              * @default false
              */
-            allow_same_origin: boolean;
+            allow_same_origin?: boolean;
         } & ({
             /** @constant */
             mode?: "declarative";
