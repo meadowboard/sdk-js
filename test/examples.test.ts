@@ -11,6 +11,7 @@ import { run as findDuplicates } from "../examples/find-duplicates.js";
 import { run as followEvents } from "../examples/follow-events.js";
 import { run as listItems } from "../examples/list-items.js";
 import { run as releaseNotes } from "../examples/release-notes.js";
+import { parseCSV, run as importCSV } from "../examples/import-csv.js";
 import { run as stuckWork } from "../examples/stuck-work.js";
 import { run as timesheet } from "../examples/timesheet.js";
 import { welcomeApp } from "../examples/welcome-app.js";
@@ -152,6 +153,75 @@ describe("examples", () => {
 
     expect(endedAndNext(cycles, "2026-12-01")).toEqual({ ended: undefined, next: undefined });
     expect(endedAndNext(cycles, "2027-02-01")).toEqual({ ended: cycles[0], next: undefined });
+  });
+
+  it("import-csv reads quoted CSV", () => {
+    expect(parseCSV('a,"b, ""c"""\r\n"line\nbreak",\n')).toEqual([
+      ["a", 'b, "c"'],
+      ["line\nbreak", ""],
+    ]);
+  });
+
+  it("import-csv maps rows to items and creates them only with --apply", async () => {
+    const status = (n: number, category: string, name: string | null) => ({
+      id: `0193c9e2-0000-7000-8000-0000000000a${n}`,
+      project_id: "0193c9e2-0000-7000-8000-000000000002",
+      category,
+      name,
+      name_key: name ? null : `status.${category}`,
+      position: n,
+      version: 1,
+    });
+    const mutations: any[] = [];
+    const mb = createClient({
+      baseUrl: BASE,
+      fetch: async (req) => {
+        if (new URL(req.url).pathname === "/v1/mutations") {
+          mutations.push(await req.json());
+          return json({ status: "applied", seq: 1 });
+        }
+        return json({
+          project: { id: "0193c9e2-0000-7000-8000-000000000002", key: "APP", name: "Mobile app" },
+          statuses: [status(1, "backlog", null), status(2, "in_progress", "Doing"), status(3, "done", null)],
+          labels: [{ id: "0193c9e2-0000-7000-8000-0000000000b1", name: "Bug", color: "red", version: 1 }],
+          cycles: [],
+          releases: [],
+          latest_update: null,
+        });
+      },
+    });
+    const file =
+      "Title,Description,Status,Priority,Labels,Reporter\n" +
+      'Crash on start,"Opens, then closes.",In Progress,High,bug;Crash,Ann\n' +
+      "Offline search,,doing,2,,Bo\n" +
+      ",no title,,,,\n" +
+      "Old idea,,Won't do,P9,,Cy\n";
+
+    const lines: string[] = [];
+    await importCSV(mb, "0193c9e2-0000-7000-8000-000000000002", file, false, (l) => lines.push(l));
+    expect(lines).toEqual([
+      'row 2: would create "Crash on start" (no label "Crash")',
+      'row 3: would create "Offline search"',
+      "row 4: skipped, no title",
+      'row 5: would create "Old idea" (no status "Won\'t do", no priority "P9")',
+    ]);
+    expect(mutations).toEqual([]);
+
+    lines.length = 0;
+    await importCSV(mb, "0193c9e2-0000-7000-8000-000000000002", file, true, (l) => lines.push(l));
+    expect(lines.at(-1)).toBe("3 items submitted to APP.");
+    expect(mutations.map((m) => m.name)).toEqual(["createItem", "createItem", "createItem"]);
+    expect(mutations[0].args).toMatchObject({
+      title: "Crash on start",
+      body_md: "Opens, then closes.",
+      status_id: "0193c9e2-0000-7000-8000-0000000000a2",
+      priority: 2,
+      label_ids: ["0193c9e2-0000-7000-8000-0000000000b1"],
+    });
+    expect(mutations[0].args.item_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+    expect(mutations[1].args.status_id).toBe("0193c9e2-0000-7000-8000-0000000000a2");
+    expect(mutations[2].args).not.toHaveProperty("status_id");
+    expect(mutations[2].args).not.toHaveProperty("priority");
   });
 
   it("timesheet writes every worklog of a period as CSV", async () => {
