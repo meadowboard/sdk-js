@@ -40,6 +40,8 @@ export interface EventPayloads {
   "comment.reaction_removed": Schemas["CommentReactionPayload"];
   "comment.resolved": Schemas["CommentResolvedPayload"];
   "comment.unresolved": Schemas["CommentUnresolvedPayload"];
+  "contact.blocked": Schemas["ContactBlockedPayload"];
+  "contact.unblocked": Schemas["ContactUnblockedPayload"];
   "cycle.created": Schemas["CycleCreatedPayload"];
   "cycle.deleted": Schemas["CycleDeletedPayload"];
   "cycle.updated": Schemas["CycleUpdatedPayload"];
@@ -54,12 +56,16 @@ export interface EventPayloads {
   "field.created": Schemas["FieldCreatedPayload"];
   "field.unarchived": Schemas["FieldArchivedPayload"];
   "field.updated": Schemas["FieldUpdatedPayload"];
+  "held_submission.declined": Schemas["HeldSubmissionDeclinedPayload"];
   "import.completed": Schemas["ImportCompletedPayload"];
   "initiative.created": Schemas["InitiativeCreatedPayload"];
   "initiative.deleted": Schemas["InitiativeDeletedPayload"];
   "initiative.project_added": Schemas["InitiativeProjectPayload"];
   "initiative.project_removed": Schemas["InitiativeProjectPayload"];
   "initiative.updated": Schemas["InitiativeUpdatedPayload"];
+  "intake.created": Schemas["IntakeCreatedPayload"];
+  "intake.deleted": Schemas["IntakeDeletedPayload"];
+  "intake.updated": Schemas["IntakeUpdatedPayload"];
   "invitation.accepted": Schemas["InvitationAcceptedPayload"];
   "invitation.created": Schemas["InvitationCreatedPayload"];
   "invitation.revoked": Schemas["InvitationRevokedPayload"];
@@ -118,6 +124,12 @@ export interface EventPayloads {
   "release.created": Schemas["ReleaseCreatedPayload"];
   "release.deleted": Schemas["ReleaseDeletedPayload"];
   "release.updated": Schemas["ReleaseUpdatedPayload"];
+  "request.item_linked": Schemas["RequestItemLinkedPayload"];
+  "request.item_unlinked": Schemas["RequestItemUnlinkedPayload"];
+  "request.message_added": Schemas["RequestMessageAddedPayload"];
+  "request.note_added": Schemas["RequestNoteAddedPayload"];
+  "request.submitted": Schemas["RequestSubmittedPayload"];
+  "request.updated": Schemas["RequestUpdatedPayload"];
   "settings.updated": Schemas["SettingsUpdatedPayload"];
   "status.created": Schemas["StatusCreatedPayload"];
   "status.deleted": Schemas["StatusDeletedPayload"];
@@ -175,6 +187,8 @@ export const eventTypes = [
   "comment.reaction_removed",
   "comment.resolved",
   "comment.unresolved",
+  "contact.blocked",
+  "contact.unblocked",
   "cycle.created",
   "cycle.deleted",
   "cycle.updated",
@@ -189,12 +203,16 @@ export const eventTypes = [
   "field.created",
   "field.unarchived",
   "field.updated",
+  "held_submission.declined",
   "import.completed",
   "initiative.created",
   "initiative.deleted",
   "initiative.project_added",
   "initiative.project_removed",
   "initiative.updated",
+  "intake.created",
+  "intake.deleted",
+  "intake.updated",
   "invitation.accepted",
   "invitation.created",
   "invitation.revoked",
@@ -253,6 +271,12 @@ export const eventTypes = [
   "release.created",
   "release.deleted",
   "release.updated",
+  "request.item_linked",
+  "request.item_unlinked",
+  "request.message_added",
+  "request.note_added",
+  "request.submitted",
+  "request.updated",
   "settings.updated",
   "status.created",
   "status.deleted",
