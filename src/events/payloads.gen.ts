@@ -45,6 +45,7 @@ export interface EventPayloads {
   "cycle.updated": Schemas["CycleUpdatedPayload"];
   "document.created": Schemas["DocumentCreatedPayload"];
   "document.deleted": Schemas["DocumentDeletedPayload"];
+  "document.erased": Schemas["DocumentErasedPayload"];
   "document.updated": Schemas["DocumentUpdatedPayload"];
   "export.created": Schemas["ExportCreatedPayload"];
   "export.ready": Schemas["ExportReadyPayload"];
@@ -106,6 +107,7 @@ export interface EventPayloads {
   "project_link.added": Schemas["ProjectLinkAddedPayload"];
   "project_link.removed": Schemas["ProjectLinkRemovedPayload"];
   "project_update.deleted": Schemas["ProjectUpdateDeletedPayload"];
+  "project_update.erased": Schemas["ProjectUpdateErasedPayload"];
   "project_update.posted": Schemas["ProjectUpdatePostedPayload"];
   "proposal.approved": Schemas["ProposalApprovedPayload"];
   "proposal.conflict": Schemas["ProposalConflictPayload"];
@@ -178,6 +180,7 @@ export const eventTypes = [
   "cycle.updated",
   "document.created",
   "document.deleted",
+  "document.erased",
   "document.updated",
   "export.created",
   "export.ready",
@@ -239,6 +242,7 @@ export const eventTypes = [
   "project_link.added",
   "project_link.removed",
   "project_update.deleted",
+  "project_update.erased",
   "project_update.posted",
   "proposal.approved",
   "proposal.conflict",
