@@ -65,6 +65,8 @@ export const mutationCatalog = {
   deleteWorklog: { version: 1, scopes: ["items:write"], events: ["worklog.deleted"], commutative: true, risk: "low", reasons: {"project.archived":400,"worklog.not_allowed":403,"worklog.not_found":404} },
   eraseItem: { version: 1, scopes: [], events: ["item.erased"], commutative: true, risk: "high", reasons: {"erasure.held":422,"item.not_deleted":422,"item.not_found":404} },
   eraseComment: { version: 1, scopes: [], events: ["comment.erased"], commutative: true, risk: "high", reasons: {"comment.not_deleted":422,"comment.not_found":404,"erasure.held":422} },
+  eraseDocument: { version: 1, scopes: [], events: ["document.erased"], commutative: true, risk: "high", reasons: {"document.not_deleted":422,"document.not_found":404,"erasure.held":422} },
+  eraseProjectUpdate: { version: 1, scopes: [], events: ["project_update.erased"], commutative: true, risk: "high", reasons: {"erasure.held":422,"project_update.not_deleted":422,"project_update.not_found":404} },
   setErasureHold: { version: 1, scopes: [], events: ["project.erasure_hold_changed"], commutative: true, risk: "high", reasons: {"project.not_found":404} },
   erasePerson: { version: 1, scopes: [], events: ["actor.erased"], commutative: true, risk: "high", reasons: {"actor.not_found":404,"erasure.held":422,"member.still_member":422} },
   startTimer: { version: 1, scopes: ["items:write"], events: ["timer.started"], commutative: false, risk: "low", reasons: {"item.not_found":404,"project.archived":400,"timer.already_running":422} },
